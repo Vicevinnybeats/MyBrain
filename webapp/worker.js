@@ -103,21 +103,46 @@ const passMessage = (repo, sha, ts) => `${repo}\n${sha}\n${ts}`;
 // The newest commit of a repository's default branch.
 async function headCommit(env, repo) {
   const r = await gh(env, `/repos/${repo}/commits/HEAD`, { headers: { accept: 'application/vnd.github.sha' } });
-  if (!r.ok) return { error: r.status };
+  if (!r.ok) return { error: r.status, detail: await refusal(r) };
   return { sha: (await r.text()).trim() };
+}
+
+// What GitHub said when it refused: its message, the permission it wanted, and
+// whether the hourly limit ran out. Never the token.
+async function refusal(r) {
+  let said = '';
+  try { said = ((await r.json()).message || '').slice(0, 160); } catch (e) { /* not JSON */ }
+  return { said, needs: r.headers.get('x-accepted-github-permissions') || '',
+           limited: r.headers.get('x-ratelimit-remaining') === '0', reset: Number(r.headers.get('x-ratelimit-reset')) || 0 };
+}
+
+// A refusal as one plain sentence, naming the step and the permission to fix.
+function explainRefusal(step, status, d, repo, env) {
+  if (d && d.limited) {
+    const mins = d.reset ? Math.max(1, Math.ceil((d.reset * 1000 - Date.now()) / 60000)) : 60;
+    return `GitHub's hourly limit for the app's token ran out. It resets in about ${mins} min.`;
+  }
+  if (status === 401) return githubSays(401);
+  const needs = d && d.needs ? ` (GitHub asks for: ${d.needs})` : '';
+  if (step === 'read' && status === 404) return `GitHub does not let the app see ${repo}. Give the app's token "All repositories" (README).`;
+  if (step === 'read') return `GitHub refused to show the app ${repo}'s newest commit${needs}. The app's token needs Contents: Read-only on All repositories.`;
+  if (step === 'start' && (status === 403 || status === 404)) {
+    return `GitHub refused to start the mapping run in ${env.MAPS_REPO}${needs}. The app's token needs Actions: Read and write (for ${env.MAPS_REPO} or All repositories).`;
+  }
+  return `GitHub said ${status}${d && d.said ? ': ' + d.said : ''}.`;
 }
 
 // Start the "Add a map" run for one repository at one commit.
 async function startMapping(env, repo) {
   const head = await headCommit(env, repo);
-  if (head.error) return { ok: false, status: head.error };
+  if (head.error) return { ok: false, status: head.error, step: 'read', detail: head.detail };
   const ts = String(Date.now());
   const sig = await hmac(env, passMessage(repo, head.sha, ts));
   const r = await gh(env, `/repos/${env.MAPS_REPO}/actions/workflows/add-map.yml/dispatches`, {
     method: 'POST',
     body: JSON.stringify({ ref: 'main', inputs: { repo, sha: head.sha, ts, sig } }),
   });
-  if (r.status !== 204) return { ok: false, status: r.status, message: (await r.text()).slice(0, 300) };
+  if (r.status !== 204) return { ok: false, status: r.status, step: 'start', detail: await refusal(r) };
   return { ok: true, sha: head.sha };
 }
 
@@ -140,6 +165,10 @@ async function api(request, env, ctx, path) {
         github = { status: g.status, ok: g.ok, expires: g.headers.get('github-authentication-token-expiration'),
                    rateLeft: g.headers.get('x-ratelimit-remaining') };
         if (!g.ok) github.says = ((await g.json().catch(() => ({}))).message || '').slice(0, 120);
+        if (g.ok && env.MAPS_REPO) {
+          const a = await gh(env, `/repos/${env.MAPS_REPO}/actions/workflows/add-map.yml`);
+          github.actions = a.ok ? 'ok' : a.status;   // Actions read on the maps repo (write can't be checked without running)
+        }
       } catch (e) { github = { error: String(e).slice(0, 120) }; }
     }
     return json({
@@ -201,10 +230,8 @@ async function api(request, env, ctx, path) {
     if (!repo) return json({ error: 'bad-repo', message: 'Use owner/name, e.g. Vicevinnybeats/GNARL' }, 400);
     const res = await startMapping(env, repo);
     if (!res.ok) {
-      const message = res.status === 404
-        ? `GitHub does not let the app see ${repo}. Allow the app's token "All repositories" (README).`
-        : res.status === 401 || res.status === 403 ? githubSays(res.status) : (res.message || `GitHub said ${res.status}`);
-      return json({ error: 'github', status: res.status, message }, 502);
+      const message = explainRefusal(res.step, res.status, res.detail, repo, env);
+      return json({ error: 'github', status: res.status, step: res.step, message }, 502);
     }
     return json({ ok: true, repo });
   }

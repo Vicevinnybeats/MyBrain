@@ -63,6 +63,24 @@ assert.equal((await req(q({ ...inputs, sig: '0'.repeat(64) }))).status, 403);
 assert.equal((await req(q({ ...inputs, ts: String(Date.now() - 31 * 60000) }))).status, 403);
 assert.equal((await req(q({ ...inputs, sha: 'nothex' }))).status, 400);
 
+// a refused dispatch names the step and the permission GitHub asks for
+{
+  const ok = globalThis.fetch;
+  globalThis.fetch = async (url, init) => String(url).includes('/add-map.yml/dispatches')
+    ? new Response(JSON.stringify({ message: 'Resource not accessible by personal access token' }), { status: 403, headers: { 'x-accepted-github-permissions': 'actions=write' } })
+    : ok(url, init);
+  const r = await req('/api/add', { method: 'POST', headers: { 'x-mybrain-key': 'k' }, body: JSON.stringify({ repo: 'Vicevinnybeats/Cardly' }) });
+  const d = await r.json();
+  assert.equal(r.status, 502); assert.equal(d.step, 'start');
+  assert.match(d.message, /Actions: Read and write/); assert.match(d.message, /actions=write/);
+  globalThis.fetch = async (url, init) => String(url).includes('/commits/HEAD')
+    ? new Response('{}', { status: 403, headers: { 'x-ratelimit-remaining': '0', 'x-ratelimit-reset': String(Math.floor(Date.now() / 1000) + 600) } })
+    : ok(url, init);
+  const l = await (await req('/api/add', { method: 'POST', headers: { 'x-mybrain-key': 'k' }, body: JSON.stringify({ repo: 'Vicevinnybeats/Cardly' }) })).json();
+  assert.match(l.message, /hourly limit/);
+  globalThis.fetch = ok;
+}
+
 // delete: needs the key, a plain map name, and starts "Remove a map" with it
 const rm = (body, key = 'k') => req('/api/remove', { method: 'POST', headers: key ? { 'x-mybrain-key': key } : {}, body: JSON.stringify(body) });
 assert.equal((await rm({ name: 'cardly' }, '')).status, 401);

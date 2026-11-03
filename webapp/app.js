@@ -256,6 +256,8 @@
       out.push(['', 'The app has no GitHub token', 'Add GITHUB_TOKEN in Cloudflare → Secrets Store (README).']);
     } else if (g && !g.ok) {
       out.push(['', `GitHub refuses the app's token (${g.status})`, '+, refresh and delete stop working. Make a new token and paste it into Cloudflare → Secrets Store → GITHUB_TOKEN.']);
+    } else if (g && g.actions && g.actions !== 'ok') {
+      out.push(['', `The app's token can't use Actions in mybrain-maps (${g.actions})`, '+ and refresh can\'t start a mapping. Give the token Actions: Read and write (README).']);
     } else if (g && g.expires) {
       const days = Math.floor((Date.parse(g.expires.replace(' UTC', 'Z').replace(' ', 'T')) - Date.now()) / 86400000);
       if (days < 30) out.push(['warn', `The app's token expires in ${days} day${days === 1 ? '' : 's'}`, 'Regenerate it on GitHub and paste it into Cloudflare → Secrets Store → GITHUB_TOKEN.']);
