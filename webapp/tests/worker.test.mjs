@@ -129,4 +129,47 @@ await worker.scheduled({}, env, { waitUntil: p => pending.push(p) });
 await Promise.all(pending);
 const refreshed = calls.filter(c => c.url.endsWith('/dispatches')).map(c => JSON.parse(c.init.body).inputs.repo);
 assert.deepEqual(refreshed, ['Vicevinnybeats/Cardly']);
+// usage meter: MyBrain's own count without a Cloudflare token
+{
+  const u = await (await req('/api/usage')).json();
+  const m = Object.fromEntries(u.meters.map(x => [x.id, x]));
+  assert.equal(m.workerRequests.limit, 100000);
+  assert.ok(m.workerRequests.used > 100, 'worker requests counted: ' + m.workerRequests.used);
+  assert.ok(m.doRequests.used > 100 && m.rowsWritten.used > 0);
+  assert.equal(m.workerRequests.account, false);
+  assert.match(u.resetsAt, /T00:00:00.000Z$/);
+}
+// with a token: the whole account's numbers from Cloudflare's analytics
+{
+  const ok = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    if (!String(url).includes('api.cloudflare.com')) return ok(url, init);
+    const q = JSON.parse(init.body).query;
+    if (q.includes('rowsWritten')) return Response.json({ errors: [{ message: 'unknown field rowsWritten' }] });
+    const n = q.includes('workersInvocations') ? 91234 : 4000;
+    return Response.json({ data: { viewer: { accounts: [{ x: [{ sum: { requests: n } }] }] } } });
+  };
+  const u = await (await worker.fetch(new Request('https://app.test/api/usage'),
+    { ...env, CF_API_TOKEN: 'cf', CF_ACCOUNT_ID: 'f'.repeat(32) }, {})).json();
+  const m = Object.fromEntries(u.meters.map(x => [x.id, x]));
+  assert.deepEqual([m.workerRequests.used, m.workerRequests.account, m.workerRequests.pct], [91234, true, 91.2]);
+  assert.equal(m.doRequests.used, 4000);
+  assert.equal(m.rowsWritten.account, false);            // unknown field: falls back to MyBrain's own count
+  assert.equal(u.top, 91.2);
+  globalThis.fetch = ok;
+}
+// saves are batched: a burst of events is one save plus one alarm, not one save each
+{
+  const puts = [], alarms = [];
+  const a = new Activity({ storage: { get: async () => undefined, put: async () => puts.push(1), setAlarm: async (t) => alarms.push(t) } });
+  for (let k = 0; k < 50; k++) {
+    const r = await a.fetch(new Request('https://activity/add', { method: 'POST', body: JSON.stringify({ session: 's' + (k % 5), repo: 'x', kind: 'read', path: 'f' }) }));
+    assert.equal(r.status, 200);
+  }
+  assert.deepEqual([puts.length, alarms.length], [1, 1]);
+  await a.alarm();
+  assert.equal(puts.length, 2);
+  const u = await (await a.fetch(new Request('https://activity/usage'))).json();
+  assert.equal(u.rowsWritten, 3);
+}
 console.log('worker tests: all passed');

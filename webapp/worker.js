@@ -10,6 +10,7 @@
  *   GET  /api/health             which settings this deployment can see (names only)
  *   POST /api/activity           a Claude session reports a read / write / search (no key)
  *   GET  /api/activity?since=    the live activity feed and sessions (key)
+ *   GET  /api/usage              today's use of Cloudflare's free daily limits (no key: numbers only)
  * and an hourly timer that re-maps every mapped repository that has new commits.
  *
  * Only ONE credential exists: the GITHUB_TOKEN secret (fine-grained; all
@@ -23,6 +24,8 @@
  *
  * Settings: GITHUB_TOKEN, ADD_KEY (Secrets Store, see wrangler.jsonc),
  *           MAPS_REPO (owner/repo of the maps repository, wrangler.jsonc vars).
+ * Optional: CF_API_TOKEN (Account Analytics: Read) and CF_ACCOUNT_ID, so the usage
+ *           meter shows the whole Cloudflare account, not just MyBrain.
  */
 const PASS_MINUTES = 30;
 
@@ -195,13 +198,16 @@ async function api(request, env, ctx, path) {
     return new Response(r.body, { headers: { 'content-type': 'application/gzip', 'cache-control': 'no-store' } });
   }
 
+  // How much of Cloudflare's free daily allowance is used (numbers only, no names).
+  if (path === '/api/usage' && request.method === 'GET') return json(await usage(env));
+
   // Claude sessions report what they do. No key: see Activity above.
   if (path === '/api/activity' && request.method === 'POST') {
     const stub = activityStub(env);
     if (!stub) return json({ error: 'activity-off' }, 503);
     const body = await request.text();
     if (body.length > 2048) return json({ error: 'too-big' }, 413);
-    return stub.fetch(new Request('https://activity/add', { method: 'POST', body }));
+    return toActivity(env, stub, 'add', { method: 'POST', body });
   }
 
   if (!(await allowed(request, env, ctx))) {
@@ -255,7 +261,7 @@ async function api(request, env, ctx, path) {
   if (path === '/api/activity' && request.method === 'GET') {
     const stub = activityStub(env);
     if (!stub) return json({ error: 'activity-off', events: [], sessions: [] }, 503);
-    return stub.fetch(new Request('https://activity/list?since=' + encodeURIComponent(url.searchParams.get('since') || '0')));
+    return toActivity(env, stub, 'list?since=' + encodeURIComponent(url.searchParams.get('since') || '0'));
   }
 
   if (path === '/api/status' && request.method === 'GET') {
@@ -317,11 +323,14 @@ function cleanEvent(b) {
 }
 
 export class Activity {
-  constructor(state) { this.state = state; this.data = null; this.rate = new Map(); }
+  constructor(state) { this.state = state; this.data = null; this.rate = new Map(); this.lastSave = 0; this.dirty = false; this.alarmSet = false; }
 
   async load() {
     if (!this.data) this.data = (await this.state.storage.get('data')) || { events: [], sessions: {} };
     const cut = Date.now() - DAY, d = this.data;
+    // today's use of the free daily limits (they reset at 00:00 UTC)
+    const today = utcDay();
+    if (!d.usage || d.usage.day !== today) d.usage = { day: today, workerRequests: 0, doRequests: 0, rowsWritten: 0 };
     // all-time totals survive the one-day window: map questions and tokens they saved
     d.totals = d.totals || { asks: 0, saved: 0, since: Date.now() };
     d.events = d.events.filter(e => e.t > cut);
@@ -337,8 +346,32 @@ export class Activity {
     return one > 120 || all > 600;
   }
 
+  // Every save is a "row written" (free plan: 100,000 a day). A busy Claude session
+  // sends many events a second, so save at most every SAVE_MS; an alarm saves the rest.
+  async save(force) {
+    const st = this.state.storage, now = Date.now();
+    this.dirty = true;
+    if (force || !st.setAlarm || now - this.lastSave >= SAVE_MS) {
+      this.data.usage.rowsWritten++;
+      this.lastSave = now; this.dirty = false;
+      await st.put('data', this.data);
+    } else if (!this.alarmSet) {
+      this.alarmSet = true; this.data.usage.rowsWritten++;
+      await st.setAlarm(this.lastSave + SAVE_MS);
+    }
+  }
+
+  async alarm() {
+    this.alarmSet = false;
+    if (this.data && this.dirty) await this.save(true);
+  }
+
   async fetch(request) {
     const d = await this.load();
+    d.usage.doRequests++;
+    d.usage.workerRequests += Math.max(0, Math.min(1e6, Number(request.headers.get('x-worker-hits')) || 0));
+    const route = new URL(request.url).pathname;
+    if (route === '/usage') return json(d.usage);
     if (request.method === 'POST') {
       const ev = cleanEvent(await request.json().catch(() => null));
       if (!ev) return json({ error: 'bad-event' }, 400);
@@ -359,15 +392,90 @@ export class Activity {
         d.events.push({ t: now, s: ev.session, repo: ev.repo, kind: ev.kind, path: ev.path || '' });
         if (d.events.length > 500) d.events.splice(0, d.events.length - 500);
       }
-      await this.state.storage.put('data', d);
+      await this.save(false);
       return json({ ok: true });
     }
+    // reading saves nothing, except now and then so the day's counts survive a restart
+    if (Date.now() - this.lastSave > 5 * 60000) await this.save(false);
     const since = Number(new URL(request.url).searchParams.get('since')) || 0;
     return json({ now: Date.now(), events: d.events.filter(e => e.t > since).slice(-200), sessions: Object.values(d.sessions), totals: d.totals });
   }
 }
 
 const activityStub = (env) => env.ACTIVITY && env.ACTIVITY.get(env.ACTIVITY.idFromName('all'));
+
+// ---- Cloudflare free-plan meter ------------------------------------------------
+// The free plan allows, per account and per day (reset 00:00 UTC):
+//   100,000 Worker requests (shared by EVERY Worker on the account: when MyBrain
+//   uses them up, your other projects stop too), 100,000 Durable Object requests
+//   and 100,000 Durable Object rows written.
+const SAVE_MS = 10000;
+const FREE = { workerRequests: 100000, doRequests: 100000, rowsWritten: 100000 };
+const utcDay = (t = Date.now()) => new Date(t).toISOString().slice(0, 10);
+let workerHits = 0;   // this copy of the Worker's requests, not yet handed to the counter
+
+// Talk to the Activity object, handing it the Worker requests counted so far
+// (so counting costs no extra request).
+function toActivity(env, stub, path, init = {}) {
+  const hits = workerHits; workerHits = 0;
+  const headers = new Headers(init.headers || {});
+  headers.set('x-worker-hits', String(hits));
+  return stub.fetch(new Request('https://activity/' + path, { ...init, headers }));
+}
+
+// The whole account's numbers from Cloudflare's analytics, when a token is set.
+// Each number is asked separately so one unknown field can't hide the others.
+let cfCache = { at: 0, day: '', data: null };
+async function accountUsage(env) {
+  const token = await setting(env.CF_API_TOKEN), acct = String(env.CF_ACCOUNT_ID || '').trim();
+  if (!token || !/^[0-9a-f]{32}$/.test(acct)) return null;
+  const day = utcDay();
+  if (cfCache.data && cfCache.day === day && Date.now() - cfCache.at < 3 * 60000) return cfCache.data;
+  const start = day + 'T00:00:00Z', end = new Date().toISOString();
+  const ask = async (field) => {
+    try {
+      const r = await fetch('https://api.cloudflare.com/client/v4/graphql', {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ query: `query($a:string!,$s:Time!,$e:Time!,$d:Date!){viewer{accounts(filter:{accountTag:$a}){${field}}}}`,
+                               variables: { a: acct, s: start, e: end, d: day } }),
+      });
+      if (!r.ok) return { error: r.status };
+      const j = await r.json();
+      if (j.errors && j.errors.length) return { error: String(j.errors[0].message || 'error').slice(0, 120) };
+      const rows = Object.values(((j.data || {}).viewer || {}).accounts?.[0] || {})[0] || [];
+      return { value: rows.reduce((a, x) => a + (Object.values(x.sum || {})[0] || 0), 0) };
+    } catch (e) { return { error: String(e).slice(0, 120) }; }
+  };
+  const [w, o, rw] = await Promise.all([
+    ask('x:workersInvocationsAdaptive(limit:10000,filter:{datetime_geq:$s,datetime_leq:$e}){sum{requests}}'),
+    ask('x:durableObjectsInvocationsAdaptiveGroups(limit:10000,filter:{date_geq:$d}){sum{requests}}'),
+    ask('x:durableObjectsPeriodicGroups(limit:10000,filter:{date_geq:$d}){sum{rowsWritten}}'),
+  ]);
+  const data = { workerRequests: w, doRequests: o, rowsWritten: rw };
+  cfCache = { at: Date.now(), day, data };
+  return data;
+}
+
+async function usage(env) {
+  const stub = activityStub(env);
+  let own = null;
+  if (stub) { try { const r = await toActivity(env, stub, 'usage'); if (r.ok) own = await r.json(); } catch (e) { /* counter asleep */ } }
+  if (own && own.day !== utcDay()) own = null;
+  const acct = await accountUsage(env);
+  const now = new Date(), reset = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+  const label = { workerRequests: 'Worker requests', doRequests: 'Live-feed requests', rowsWritten: 'Live-feed saves' };
+  const meters = Object.keys(FREE).map(id => {
+    const a = acct && acct[id];
+    const account = Boolean(a && typeof a.value === 'number');
+    const used = account ? a.value : own ? own[id] : null;
+    return { id, label: label[id], used, limit: FREE[id], account,
+             pct: used == null ? null : Math.round(1000 * used / FREE[id]) / 10 };
+  });
+  const top = meters.reduce((m, x) => (x.pct != null && (m == null || x.pct > m) ? x.pct : m), null);
+  return { day: utcDay(), resetsAt: new Date(reset).toISOString(), meters, top,
+           account: Boolean(acct), accountErrors: acct ? Object.fromEntries(Object.entries(acct).filter(([, v]) => v.error).map(([k, v]) => [k, v.error])) : {} };
+}
 
 // Hourly: re-map each mapped repository whose newest commit differs from its map's.
 async function refreshAll(env) {
@@ -386,6 +494,7 @@ async function refreshAll(env) {
 
 export default {
   async fetch(request, env, ctx) {
+    workerHits++;
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/')) {
       try { return await api(request, env, ctx, url.pathname); }
@@ -394,8 +503,9 @@ export default {
     return env.ASSETS.fetch(request);
   },
   async scheduled(event, env, ctx) {
+    workerHits++;
     ctx.waitUntil(refreshAll(env));
   },
 };
 
-export { parseRepo, passMessage, cleanEvent };
+export { parseRepo, passMessage, cleanEvent, usage };

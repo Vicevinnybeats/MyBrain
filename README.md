@@ -149,6 +149,12 @@ The home screen refreshes itself while it is open:
   searches, and the mapping robots.
 - **Alerts:** GitHub refusing the app's token, the token expiring soon, a
   failed mapping, or two sessions changing the same file (a write clash).
+- **Cloudflare today:** how much of Cloudflare's free daily limits is used,
+  as bars that turn amber at 70% and red at 90%, with the time until they
+  reset (midnight UTC). The free plan allows 100,000 Worker requests a day
+  **for your whole account**: when they run out, + and refresh stop, and so
+  do your other Workers, until the reset. Near the limit the app checks less
+  often by itself.
 - **In the 3D brain**, each session working in that repo is a coloured dot
   that fires a beam into the file it reads or changes.
 
@@ -158,6 +164,25 @@ the file path and token totals: never file contents, commands or search
 text. Turn it off with `MYBRAIN_ACTIVITY=off`. A cloud environment must allow
 the app's address (`mybrain.<you>.workers.dev`) in its network settings;
 Claude Code on your own computer needs nothing.
+
+#### See your whole Cloudflare account in the meter (optional, free)
+
+Without this, the meter counts MyBrain's own use only. To count all your
+Workers:
+
+1. Make a token: [dash.cloudflare.com/profile/api-tokens](https://dash.cloudflare.com/profile/api-tokens)
+   → **Create Token** → **Create Custom Token**. Permission: **Account →
+   Account Analytics → Read**. Account resources: your account. Create, and
+   copy the token.
+2. Paste it into Cloudflare → **Secrets Store** as `CF_API_TOKEN`
+   ([Secrets Store](https://dash.cloudflare.com/?to=/:account/secrets-store)),
+   and add it to the mybrain Worker's bindings: in `wrangler.jsonc` of
+   mybrain-maps, next to `GITHUB_TOKEN`.
+3. Add your **Account ID** (32 characters, on the right of
+   [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages))
+   as the variable `CF_ACCOUNT_ID` in the same file's `vars`.
+
+The bars then say "whole account".
 
 ### Update a map now
 

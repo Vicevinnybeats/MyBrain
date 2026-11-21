@@ -14,6 +14,9 @@
   "secrets_store_secrets": [
     { "binding": "GITHUB_TOKEN", "store_id": "b3bdd5e6a19c48fbb6934dc0b8392753", "secret_name": "GITHUB_TOKEN" },
     { "binding": "ADD_KEY", "store_id": "b3bdd5e6a19c48fbb6934dc0b8392753", "secret_name": "ADD_KEY" }
+    // Optional, for the whole-account Cloudflare meter (README): add CF_API_TOKEN to the
+    // Secrets Store first, then uncomment this line and put a comma after the line above.
+    // { "binding": "CF_API_TOKEN", "store_id": "b3bdd5e6a19c48fbb6934dc0b8392753", "secret_name": "CF_API_TOKEN" }
   ],
   // Live activity from Claude sessions: one Durable Object (free plan: SQLite-backed)
   "durable_objects": { "bindings": [ { "name": "ACTIVITY", "class_name": "Activity" } ] },
@@ -22,6 +25,7 @@
   "triggers": { "crons": ["17 * * * *"] },
   "vars": {
     "MAPS_REPO": "Vicevinnybeats/mybrain-maps"
+    // , "CF_ACCOUNT_ID": "your 32-character account id"   (optional, whole-account meter)
   },
   // keep variables/secrets you add in the dashboard when this redeploys
   "keep_vars": true

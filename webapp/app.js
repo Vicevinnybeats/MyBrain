@@ -75,8 +75,8 @@
     if (!lastIndexJson) $('#map-list').innerHTML = '<p class="muted">Loading maps…</p>';
     await refreshHome(true);
     clearInterval(homeTimer);
-    homeTimer = setInterval(() => { if (!$('#home').hidden && !document.hidden) refreshHome(false); }, 20000);
-    watchActivity(5000);
+    homeTimer = setInterval(() => { if (!$('#home').hidden && !document.hidden && !usageState.blocked) refreshHome(false); }, usageTop() >= 80 ? 60000 : 20000);
+    watchActivity();
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('#home').hidden) refreshHome(false); });
 
@@ -97,9 +97,53 @@
       try { const st = await apiCall('api/status'); if (st.status === 200) lastRuns = st.data.runs || []; } catch (e) { /* offline */ }
       if (lastRuns.some(r => r.status !== 'completed' && /^[\w.-]+\/[\w.-]+$/.test(r.repo || '')) && !pollTimer) watchJobs();
     }
+    if (force || Date.now() - usageState.at > 120000) await fetchUsage();
     renderAlerts();
     renderVitals();
     renderActivity();
+  }
+
+  // ---- Cloudflare free plan: today's use of the daily limits (reset 00:00 UTC)
+  const usageState = { at: 0, data: null, blocked: false };
+  const resetClock = () => {
+    const d = new Date(); d.setUTCHours(24, 0, 0, 0);
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+  const untilReset = () => {
+    const d = new Date(); d.setUTCHours(24, 0, 0, 0);
+    const m = Math.max(1, Math.round((d - Date.now()) / 60000));
+    return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  };
+  async function fetchUsage() {
+    usageState.at = Date.now();
+    try {
+      const r = await fetch('api/usage', { cache: 'no-store' });
+      if (r.status === 429) { usageState.blocked = true; }
+      else if (r.ok) { usageState.data = await r.json(); usageState.blocked = false; }
+    } catch (e) { /* offline */ }
+    renderUsage();
+  }
+  const usageTop = () => (usageState.blocked ? 100 : usageState.data && usageState.data.top != null ? usageState.data.top : 0);
+  function renderUsage() {
+    const box = $('#cf-meters'); if (!box) return;
+    const u = usageState.data;
+    $('#cf-reset').textContent = `resets in ${untilReset()}`;
+    if (usageState.blocked) {
+      box.innerHTML = `<div class="cf-m full"><div class="row"><b>Daily limit reached</b><span>100%</span></div>
+        <div class="meter"><i style="width:100%"></i></div><small>Adding, refreshing and the live feed wait until ${esc(resetClock())}.</small></div>`;
+    } else if (!u) {
+      box.innerHTML = '<p class="panel-empty">Not known yet.</p>';
+    } else {
+      box.innerHTML = u.meters.filter(m => m.used != null).map(m => {
+        const pct = Math.min(100, m.pct || 0), cls = pct >= 90 ? 'full' : pct >= 70 ? 'warn' : '';
+        return `<div class="cf-m ${cls}"><div class="row"><b>${esc(m.label)}</b><span>${pct.toFixed(pct < 10 ? 1 : 0)}%</span></div>
+          <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="${m.limit}" aria-valuenow="${m.used}" aria-label="${esc(m.label)}"><i style="width:${Math.max(1, pct)}%"></i></div>
+          <small>${fmt(m.used)} of ${fmt(m.limit)} today${m.account ? ' · whole account' : ' · MyBrain only'}</small></div>`;
+      }).join('') || '<p class="panel-empty">Not known yet.</p>';
+    }
+    $('#cf-note').textContent = u && !u.account
+      ? "Counts MyBrain only. Your other Workers share the same 100,000 a day: add a Cloudflare analytics token to see everything (README)."
+      : 'Free plan. All your Workers share these limits.';
   }
 
   // ---- live activity: what Claude sessions read and change (mybrain-activity hook)
@@ -130,10 +174,17 @@
     onActivity(fresh);
     return true;
   }
-  function watchActivity(ms) {
+  // Every check is one Worker request and one live-feed request out of the free
+  // 100,000 a day: check every 5 s only while a Claude session is busy.
+  let actLast = 0;
+  const actEvery = () => (usageTop() >= 80 ? 60000 : liveSessions(2 * 60000).length ? 5000 : 30000);
+  function watchActivity() {
     clearInterval(actTimer);
-    actTimer = setInterval(() => { if (!document.hidden) fetchActivity(); }, ms);
-    fetchActivity();
+    actTimer = setInterval(() => {
+      if (document.hidden || usageState.blocked || Date.now() - actLast < actEvery() - 500) return;
+      actLast = Date.now(); fetchActivity();
+    }, 5000);
+    actLast = Date.now(); fetchActivity();
   }
   const sesName = (s) => `Claude · ${short(s.repo || '?')}`;
   const tokTotal = (t) => (t ? t.input + t.output + t.cache : 0);
@@ -271,8 +322,11 @@
     for (const c of writeClashes()) {
       out.push(['', `Write clash: ${esc(tail(c.b.path, 40))}`, `Two Claude sessions changed this file in ${esc(short(c.b.repo))} within ten minutes.`, new Date(c.b.t).toISOString()]);
     }
+    const top = usageTop();
+    if (top >= 100) out.push(['', "Cloudflare's free daily limit is used up", `Adding, refreshing and the live feed stop until ${esc(resetClock())} (in ${esc(untilReset())}). Your other Workers are affected too.`]);
+    else if (top >= 80) out.push(['warn', `Cloudflare's daily limit is ${Math.round(top)}% used`, `Resets in ${esc(untilReset())}. The app now checks less often to save requests.`]);
     if (!getKey()) out.push(['warn', 'Mapping status is hidden on this device', 'Tap + and enter your MyBrain key once to see runs and failures here.']);
-    $('#alert-count').textContent = out.filter(a => a[0] !== 'warn' || a[1].includes('expires')).length || '';
+    $('#alert-count').textContent = out.filter(a => a[0] !== 'warn' || a[1].includes('expires') || a[1].includes('Cloudflare')).length || '';
     $('#alerts').innerHTML = out.length ? out.map(([cls, title, body, when]) =>
       `<div class="alert ${cls}"><div><b>${title}</b>${body}</div>${when ? `<time>${esc(ago(when))}</time>` : ''}</div>`).join('')
       : '<div class="alert ok"><div><b>All clear</b>The token works and no mapping failed in the last day.</div></div>';
@@ -448,7 +502,7 @@
       catch (e) { console.warn('3D view failed, using 2D', e); three = false; $('#canvas').hidden = false; $('#canvas3d').hidden = true; }
     }
     window.__mybrain = graph;   // handy for debugging / tests
-    if (three) { applyAnim(); setProgress(null); layoutInsets(); brainSeen = Date.now() + act.skew - 60000; watchActivity(4000); return; }
+    if (three) { applyAnim(); setProgress(null); layoutInsets(); brainSeen = Date.now() + act.skew - 60000; watchActivity(); return; }
     graph = new window.BrainGraph($('#canvas'), map, opts);
     window.__mybrain = graph;
     applyAnim();
@@ -849,6 +903,10 @@
     const r = await fetch(path, { credentials: 'same-origin', ...opts, headers });
     let data = {};
     try { data = await r.json(); } catch (e) { /* not json */ }
+    if (r.status === 429 && !data.error) {
+      data = { error: 'cloudflare-limit', message: `Cloudflare's free daily limit is used up, so the app can't do this now. It resets at ${resetClock()} (your time).` };
+      usageState.blocked = true; renderUsage();
+    }
     return { status: r.status, data };
   }
 

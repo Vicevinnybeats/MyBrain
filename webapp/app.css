@@ -310,3 +310,17 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .tile.saved .bar span { background: linear-gradient(90deg, #34d399, #22d3ee); }
 .sv { color: #34d399; font-weight: 700; }
 .fe .kd.ask { color: #34d399; background: rgba(52, 211, 153, .12); }
+
+/* ---------------- Cloudflare free-plan meter ---------------- */
+.pd.amber { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+.cf-meters { display: grid; gap: 12px; }
+.cf-m .row { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+.cf-m .row b { font-weight: 600; }
+.cf-m .row span { margin-left: auto; font: 600 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text-2); white-space: nowrap; }
+.cf-m .meter { height: 10px; border-radius: 6px; background: rgba(127,127,160,.18); overflow: hidden; margin-top: 6px; }
+.cf-m .meter i { display: block; height: 100%; border-radius: 6px; background: #34d399; transition: width .6s; }
+.cf-m.warn .meter i { background: #fbbf24; }
+.cf-m.full .meter i { background: #f87171; }
+.cf-m.full .row span { color: #f87171; }
+.cf-m small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.cf-note { margin-top: 10px; font-size: 12px; }
