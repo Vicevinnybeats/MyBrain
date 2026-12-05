@@ -315,7 +315,8 @@
     }
     const day = Date.now() - 86400000;
     for (const r of lastRuns) {
-      if (r.status === 'completed' && r.conclusion && r.conclusion !== 'success' && r.conclusion !== 'cancelled' && Date.parse(r.updated) > day) {
+      // "skipped" = a paused project (see add-map.yml in mybrain-maps): not a failure
+      if (r.status === 'completed' && r.conclusion && !['success', 'cancelled', 'skipped'].includes(r.conclusion) && Date.parse(r.updated) > day) {
         out.push(['', `Mapping ${esc(short(r.repo || r.title || ''))} failed`, `<a href="${esc(r.url)}" target="_blank" rel="noopener">See why on GitHub</a>`, r.updated]);
       }
     }
@@ -326,11 +327,36 @@
     if (top >= 100) out.push(['', "Cloudflare's free daily limit is used up", `Adding, refreshing and the live feed stop until ${esc(resetClock())} (in ${esc(untilReset())}). Your other Workers are affected too.`]);
     else if (top >= 80) out.push(['warn', `Cloudflare's daily limit is ${Math.round(top)}% used`, `Resets in ${esc(untilReset())}. The app now checks less often to save requests.`]);
     if (!getKey()) out.push(['warn', 'Mapping status is hidden on this device', 'Tap + and enter your MyBrain key once to see runs and failures here.']);
-    $('#alert-count').textContent = out.filter(a => a[0] !== 'warn' || a[1].includes('expires') || a[1].includes('Cloudflare')).length || '';
-    $('#alerts').innerHTML = out.length ? out.map(([cls, title, body, when]) =>
-      `<div class="alert ${cls}"><div><b>${title}</b>${body}</div>${when ? `<time>${esc(ago(when))}</time>` : ''}</div>`).join('')
-      : '<div class="alert ok"><div><b>All clear</b>The token works and no mapping failed in the last day.</div></div>';
+    // closed alerts stay closed on this device (until the same problem happens again)
+    const closed = loadClosed();
+    const shown = out.filter(a => !closed[alertId(a)]);
+    $('#alert-count').textContent = shown.filter(a => a[0] !== 'warn' || a[1].includes('expires') || a[1].includes('Cloudflare')).length || '';
+    $('#alerts').innerHTML = shown.length ? (shown.length > 1 ? '<button type="button" class="alert-clear" data-close-all>Close all</button>' : '') +
+      shown.map((a) => { const [cls, title, body, when] = a;
+        return `<div class="alert ${cls}"><div><b>${title}</b>${body}</div>${when ? `<time>${esc(ago(when))}</time>` : ''}
+          <button type="button" class="alert-x" aria-label="Close this alert" data-close="${esc(alertId(a))}">×</button></div>`; }).join('')
+      : '<div class="alert ok"><div><b>All clear</b>Nothing needs your attention.</div></div>';
   }
+  const CLOSED_KEY = 'mybrain-closed-alerts';
+  const alertId = (a) => a[1].replace(/<[^>]*>/g, '') + '|' + (a[3] || '');
+  function loadClosed() {
+    let c = {};
+    try { c = JSON.parse(localStorage.getItem(CLOSED_KEY) || '{}') || {}; } catch (e) { c = {}; }
+    const week = Date.now() - 7 * 86400000;   // forget old ones
+    for (const k of Object.keys(c)) if (c[k] < week) delete c[k];
+    return c;
+  }
+  function closeAlerts(ids) {
+    const c = loadClosed();
+    for (const id of ids) c[id] = Date.now();
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(c)); } catch (e) { /* private mode */ }
+    renderAlerts();
+  }
+  $('#alerts').addEventListener('click', (e) => {
+    const one = e.target.closest('[data-close]'), all = e.target.closest('[data-close-all]');
+    if (one) closeAlerts([one.dataset.close]);
+    else if (all) closeAlerts([...$('#alerts').querySelectorAll('[data-close]')].map(b => b.dataset.close));
+  });
 
   function renderActivity() {
     const active = jobs.filter(j => j.phase !== 'ready' && j.phase !== 'failed').length;
@@ -940,6 +966,7 @@
     }
     else if (j.phase === 'publishing') { text = 'Updating the app with the new map…'; pct = 92; }
     else if (j.phase === 'ready') { text = 'Ready: tap to open'; pct = 100; cls = 'ok'; }
+    else if (j.paused) { text = 'Paused: this project is not mapped for now'; pct = 100; cls = ''; }
     else { text = `Failed${j.url ? ` · <a href="${esc(j.url)}" target="_blank" rel="noopener">see why</a>` : ''}`; pct = 100; cls = 'bad'; }
     const icon = cls === 'active' ? '<span class="spin" aria-hidden="true"></span>' : `<span aria-hidden="true">${cls === 'ok' ? '✅' : '⚠️'}</span>`;
     return `<div class="job ${cls}" data-repo="${esc(j.repo)}" role="status">
@@ -993,6 +1020,7 @@
       }
       j.url = run.url; j.runCreated = run.created;
       if (run.status === 'completed') {
+        if (run.conclusion === 'skipped') { j.phase = 'failed'; j.paused = true; j.doneAt = Date.parse(run.updated) || now; continue; }
         if (run.conclusion !== 'success') { j.phase = 'failed'; j.doneAt = Date.parse(run.updated) || now; continue; }
         j.phase = 'publishing';
         if (!index) {

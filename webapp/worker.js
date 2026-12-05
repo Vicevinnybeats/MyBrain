@@ -483,8 +483,11 @@ async function refreshAll(env) {
   const idx = await env.ASSETS.fetch(new Request('https://assets.local/maps/index.json'));
   if (!idx.ok) return;
   const { maps = [] } = await idx.json();
+  // MAP_ONLY (optional, wrangler.jsonc vars): "owner/a, owner/b" = refresh only these
+  const only = String(env.MAP_ONLY || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
   for (const m of maps) {
     if (!m.source) continue;
+    if (only.length && !only.includes(m.source.toLowerCase())) continue;
     const head = await headCommit(env, m.source);
     if (head.error || head.sha === m.commit) continue;
     const res = await startMapping(env, m.source);

@@ -324,3 +324,10 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .
 .cf-m.full .row span { color: #f87171; }
 .cf-m small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
 .cf-note { margin-top: 10px; font-size: 12px; }
+
+/* closing alerts */
+.alert { position: relative; }
+.alert-x { flex: 0 0 auto; width: 32px; height: 32px; margin: -6px -6px -6px 0; border: 0; border-radius: 8px;
+  background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
+.alert-x:hover, .alert-x:focus-visible { color: var(--text); background: rgba(127,127,160,.15); }
+.alert-clear { justify-self: end; border: 0; background: none; color: var(--accent-2); font-size: 12px; cursor: pointer; padding: 2px 4px; }

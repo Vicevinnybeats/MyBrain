@@ -129,6 +129,13 @@ await worker.scheduled({}, env, { waitUntil: p => pending.push(p) });
 await Promise.all(pending);
 const refreshed = calls.filter(c => c.url.endsWith('/dispatches')).map(c => JSON.parse(c.init.body).inputs.repo);
 assert.deepEqual(refreshed, ['Vicevinnybeats/Cardly']);
+// MAP_ONLY: paused projects are not re-mapped
+{
+  calls.length = 0; const p2 = [];
+  await worker.scheduled({}, { ...env, MAP_ONLY: 'vicevinnybeats/mybrain, Vicevinnybeats/GNARL' }, { waitUntil: p => p2.push(p) });
+  await Promise.all(p2);
+  assert.equal(calls.filter(c => c.url.endsWith('/dispatches')).length, 0);
+}
 // usage meter: MyBrain's own count without a Cloudflare token
 {
   const u = await (await req('/api/usage')).json();
