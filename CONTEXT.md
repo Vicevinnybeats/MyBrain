@@ -31,6 +31,7 @@ This file is public: it holds no secrets, keys or private details.
 | GNARL | A VST3 synth for riddim and dubstep (a Vital fork), with a web and phone app |
 | MyBrain | This repo: maps my code as a "brain" so Claude reads less and costs less (a Graphify fork) |
 | mybrain-maps | Private: the maps and the MyBrain app's hosting (Cloudflare Worker) |
+| Squawk | Multiplayer ATC radar game (Next.js, Neon, Vercel). Parked bugs and plans: `notes/squawk.md` in this repo |
 | Cardly, Flexuur, AirDex, CuePoint, Vinny-editor | Other projects, mapped in MyBrain |
 
 ## MyBrain
