@@ -1,33 +1,24 @@
 # Squawk: parked bugs and plans
 
-Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 11 Dec 2026.
+Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 13 Dec 2026.
 
-## Bug 1: the radar is covered by the map in every game mode
+## Fixed 13 Dec 2026: the radar was covered by the map
 
-**What you see (phone, any position):** only the green street map. No range rings, runways, fixes or aircraft, and the map is not centred on the airport (Brussels Airport sits near the bottom), although the status line says "9 tracks".
+The street map was drawn on top of the radar and had its own camera (zoomed out to the whole world on desktop, off-centre on the phone). Cause: deck.gl only treats a child as the basemap when it has a `mapStyle` prop; our wrapper components had none. Fixed in Squawk commit c773d89: the wrappers get `mapStyle`, take the radar's camera and sit under the radar. Tested on phone and desktop sizes with a stand-in map (the real tile server is blocked in the build sandbox), not yet on the live site with real tiles.
 
-**Cause (reproduced, and confirmed in deck.gl's code):**
+## Parked: Ground with real taxiways (owner: "park that for now", 13 Dec 2026)
 
-- The free map (MapLibre, added in the "Free map" commit) is drawn by our own wrapper component `FreeBasemap`, loaded through `next/dynamic`.
-- deck.gl only recognises a basemap when the child is react-map-gl's `Map` itself. Only then does it put the map under the radar canvas and hand it the radar's camera (centre, zoom, tilt).
-- Our wrapper is not recognised, so the map is drawn on top of the radar canvas and keeps its own camera. It also catches the taps meant for the radar.
-- Before the free map there was no basemap without a Mapbox token, so this never showed. The Mapbox `Basemap` wrapper has the same latent bug (Mapbox was never verified in production).
+Owner wants real taxiways like in real life, at least for certain airports.
 
-**Fix plan:**
-
-- Give the basemap the camera explicitly: render it as a function child of DeckGL (`({ viewState }) => <FreeBasemap viewState={viewState} />`), or let the wrappers accept and forward the view props to `MapGL`.
-- Put the map under the radar (absolute, full size, below the canvas) with no pointer events, so the radar keeps the taps.
-- Same change for the Mapbox `Basemap`.
-- Check on a phone viewport: rings, runways and aircraft visible over the map; map centred on the airport; map follows pan, zoom, 3D tilt and the recenter/zoom buttons.
-
-## Bug 2: Ground has no real taxiways
+### Why there are none now
 
 **What you see:** Ground shows only the schematic runway bars, not the real airport layout (taxiways, aprons, gates, terminals) like the SkyWatch and Line Up and Wait screenshots.
 
 **Cause (checked on the live site):** `/api/surface?icao=EBBR` on production returns `available: false`, reason "OpenStreetMap unreachable". The server cannot reach either public Overpass server (overpass-api.de, overpass.kumi.systems) from Vercel, so no taxiway data ever loads; the exact error is not logged. All the new ground drawing (taxiway lights, stop bars, 3D buildings, taxiway names, gates) depends on this data, so none of it shows live. It was only tested in the sandbox with a made-up airport. Also, ground aircraft movement is scripted and does not follow taxiways at all.
 
-**Fix plan:**
+### Plan
 
+- Start with a few airports whose OpenStreetMap layout is complete (check each against the real airport diagram), then the rest.
 - Stop depending on Overpass while playing: fetch the OpenStreetMap layout of all ten airports once with a script and keep it in the repo as data files (OpenStreetMap data is free to use with attribution, ODbL). The game then loads instantly and always has the layout. Keep the live fetch only as a fallback, with more mirrors and the real error logged.
 - Draw it like a real airport diagram in the green style: taxiway surfaces at real width, aprons, stands with numbers, terminals, runway edges and numbers, holding points with stop bars. References: SkyWatch (single-colour look, but green) and Line Up and Wait (ideas only, not copied; screenshots not stored in the repo).
 - Make ground aircraft move along the real taxiways: build a taxi graph from the OpenStreetMap taxiway lines, route departures gate to holding point and arrivals runway exit to gate, and move them along it. This also unlocks the drawn taxi-route preview and named taxi instructions ("taxi to holding point 25R via C, A").
