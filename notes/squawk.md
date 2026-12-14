@@ -25,16 +25,15 @@ Owner wants real taxiways like in real life, at least for certain airports.
 - Add runway length from the data, so the wind table can show length and "no airliners" for short runways.
 - Run the whole test suite (fairness at all ten airports) after the movement change.
 
-## Parked: a visible Quit button (owner, 13 Dec 2026)
+## Built 14 Dec 2026: a visible Quit button
 
-The owner cannot find a way to leave a game on the phone. Today the only way out is "Back to menu" inside the ⋯ menu (and "End shift" there in ranked), which is easy to miss.
+A red ✕ (✕ QUIT on PC) is always in the game's top bar. It asks "Leave this game?" first:
+- Solo: ends the game and shows the results.
+- Ranked: ends the shift (under 10 minutes counts as a loss).
+- Multiplayer: frees your position for someone else (your score in that game is not kept); the host can also end the game for everyone.
+- Lobby or ended game: back to the start screen.
 
-Plan:
-
-- A Quit button always visible in the game's top bar, on phone and on PC (an "✕ Quit" chip next to the position chip; on the phone it must fit the narrow top bar).
-- Ask "Leave this game?" first, so a mis-tap does not end it. In a ranked shift say what happens ("ends your shift; under 10 minutes counts as a loss").
-- Solo: leaving ends the game and shows the debrief. Multiplayer: leaving frees the position for someone else. Ranked: logs off.
-- Keep "Back to menu" in the ⋯ menu as well.
+To make room on phones, the position chip (APP/TWR) and the game clock (below 380 px wide) are hidden in the top bar. Tested in a browser at 412 px, 360 px and 1280 px.
 
 ## Parked: real-looking maps instead of all green (owner, 13 Dec 2026)
 
