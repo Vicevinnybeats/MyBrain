@@ -6,24 +6,15 @@ Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-
 
 The street map was drawn on top of the radar and had its own camera (zoomed out to the whole world on desktop, off-centre on the phone). Cause: deck.gl only treats a child as the basemap when it has a `mapStyle` prop; our wrapper components had none. Fixed in Squawk commit c773d89: the wrappers get `mapStyle`, take the radar's camera and sit under the radar. Tested on phone and desktop sizes with a stand-in map (the real tile server is blocked in the build sandbox), not yet on the live site with real tiles.
 
-## Parked: Ground with real taxiways (owner: "park that for now", 13 Dec 2026)
+## Built 14 Dec 2026: real taxiways for all ten airports (step 1 of Ground)
 
-Owner wants real taxiways like in real life, at least for certain airports.
-
-### Why there are none now
-
-**What you see:** Ground shows only the schematic runway bars, not the real airport layout (taxiways, aprons, gates, terminals) like the SkyWatch and Line Up and Wait screenshots.
-
-**Cause (checked on the live site):** `/api/surface?icao=EBBR` on production returns `available: false`, reason "OpenStreetMap unreachable". The server cannot reach either public Overpass server (overpass-api.de, overpass.kumi.systems) from Vercel, so no taxiway data ever loads; the exact error is not logged. All the new ground drawing (taxiway lights, stop bars, 3D buildings, taxiway names, gates) depends on this data, so none of it shows live. It was only tested in the sandbox with a made-up airport. Also, ground aircraft movement is scripted and does not follow taxiways at all.
-
-### Plan
-
-- Start with a few airports whose OpenStreetMap layout is complete (check each against the real airport diagram), then the rest.
-- Stop depending on Overpass while playing: fetch the OpenStreetMap layout of all ten airports once with a script and keep it in the repo as data files (OpenStreetMap data is free to use with attribution, ODbL). The game then loads instantly and always has the layout. Keep the live fetch only as a fallback, with more mirrors and the real error logged.
-- Draw it like a real airport diagram in the green style: taxiway surfaces at real width, aprons, stands with numbers, terminals, runway edges and numbers, holding points with stop bars. References: SkyWatch (single-colour look, but green) and Line Up and Wait (ideas only, not copied; screenshots not stored in the repo).
-- Make ground aircraft move along the real taxiways: build a taxi graph from the OpenStreetMap taxiway lines, route departures gate to holding point and arrivals runway exit to gate, and move them along it. This also unlocks the drawn taxi-route preview and named taxi instructions ("taxi to holding point 25R via C, A").
-- Add runway length from the data, so the wind table can show length and "no airliners" for short runways.
-- Run the whole test suite (fairness at all ten airports) after the movement change.
+- Found through Overture Maps: free open data on Amazon (no account) that carries OpenStreetMap's airport features. The live OpenStreetMap servers stay unreachable from Vercel and from the build sandbox, so the layouts are now saved inside the game (public/surface/<ICAO>.json, 1.9 MB for all ten) by scripts/bake-surface.py. Re-run the script to refresh them.
+- Per airport: taxiways with their real names (e.g. Brussels 241 of 253 named), runways, aprons, gates (Brussels A44–A64, B01–B15), terminals and hangars. All runways the game uses are there, checked by a test.
+- Holding points are not in that data: placed 90 m from the runway centreline where a taxiway joins a runway (where instrument-runway hold lines are).
+- Terminals are not marked in that data: large buildings on an apron's edge count as terminals.
+- Taxiway labels: one per name per stretch, spaced by zoom, so they never pile up.
+- Checked in a phone browser at Brussels (day and night) and New York JFK.
+- Still to do: ground aircraft moving along the real taxiways (a taxi network with shortest-route search), a drawn taxi-route preview, and runway length in the wind table ("no airliners" on short runways).
 
 ## Built 14 Dec 2026: a visible Quit button
 
