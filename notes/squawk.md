@@ -58,3 +58,12 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 ## Already built (Dec 2026)
 
 One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback tail left/right, go-around preview, wind table per runway.
+
+## Parked 14 Dec 2026: release on Steam and as an app (do at the very end)
+
+The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prepared for release only once the gameplay is finished.
+
+- Desktop / Steam: wrap the existing web game with Tauri (free, ~10 MB, uses the system browser engine); Electron if Tauri falls short. Map achievements (`lib/achievements.ts`) to Steam achievements.
+- Mobile: make the PWA installable with an offline shell; Capacitor (free) for App Store / Google Play if wanted.
+- Same Vercel server for all of them (multiplayer needs it).
+- Decided against a game engine (Unity / Unreal / Godot): Unreal has no web export, Unity web builds are heavy on phones, and all would mean a full rewrite. The "teleporting" seen on the radar is the update rate (server positions every few seconds), which any engine also has to smooth; the fix is animating ground aircraft along their taxi route every frame and gliding to each new position (in progress, 14 Dec).
