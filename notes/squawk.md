@@ -49,6 +49,15 @@ Built from the notes on the owner's Line Up and Wait / SkyWatch screenshots (ide
 - Tested on a phone-sized browser with stand-in maps (the real tiles are blocked in the build sandbox). Not yet seen with the real map tiles on the live site.
 - Still to do for Ground: the real taxiway layouts (item above), so our own airport drawing matches the map.
 
+## Checked 14 Dec 2026: Jolt Physics, Terrain3D, Effekseer, Recast Navigation
+
+The owner asked to add these if useful. Verdict: none of them fits Squawk as it is built; not added.
+
+- Jolt Physics (rigid-body physics, C++, has a WebAssembly port): aircraft are moved by the server's simple flight model, not by collisions or forces. It would add megabytes and change nothing you see.
+- Terrain3D (Tokisan Games): a terrain editor plugin for the Godot engine only. Squawk is a website, not a Godot game, so it cannot run there. Same goal, free and fitting: 3D hills and mountains in the map itself (MapLibre terrain from free elevation tiles).
+- Effekseer (particle effects, has a WebGL player): made for game-engine effects such as explosions and smoke; it does not plug into the deck.gl radar, and an ATC game hardly needs them. Small effects (touchdown puff, runway lights blinking) can be drawn with what is already there.
+- Recast Navigation (navigation meshes, has a JavaScript port): for characters walking around open 3D spaces. Taxiing aircraft follow taxiway lines, which is a simple network: a shortest-path search over the OSM taxiways (already the plan in "Ground with real taxiways") is the right tool.
+
 ## Other open items
 
 - Gemini voices (Google AI Studio): not built. Needs the owner's API key (kept server-side); the free tier's limits are low and unclear; free-tier requests may be used by Google to improve its products. Kokoro in the browser plus the recorded voice pack stay the default.
