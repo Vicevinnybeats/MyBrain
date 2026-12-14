@@ -35,19 +35,19 @@ A red ✕ (✕ QUIT on PC) is always in the game's top bar. It asks "Leave this 
 
 To make room on phones, the position chip (APP/TWR) and the game clock (below 380 px wide) are hidden in the top bar. Tested in a browser at 412 px, 360 px and 1280 px.
 
-## Parked: real-looking maps instead of all green (owner, 13 Dec 2026)
+## Built 14 Dec 2026: real-looking day and night maps
 
-The owner wants the radar and Ground to look like a real map, like the games in their screenshots, instead of the green radar style. References (screenshots shared 13 Dec 2026, not stored here; ideas only, not copied):
+Built from the notes on the owner's Line Up and Wait / SkyWatch screenshots (ideas only).
 
-- Line Up and Wait (radar and ground): a normal coloured map underneath (land, water, roads, town names); real airport diagrams built from the FAA diagram; at night a dark map with lit aprons, taxiway centreline and edge lights, red stop bars; daytime grey runways with white markings, yellow taxiway lines, stand lines at the gates; white rounded data tags ("UPS2345 B763 / Broken down, the tug's on its way"), amber tags for aircraft waiting on you, a purple tag for the selected one with "Tight before DAL1478 · 0:06"; the go-around path drawn in green; pushback tail left/right drawn as a green curve; a runway picker with cards per runway end (headwind/tailwind, crosswind, length, "no airliners").
-- SkyWatch (3D): a light map with the airport in soft colours (green grass, grey taxiways with yellow lines, blue-grey terminal blocks), or a single-colour sepia version; aircraft as pointed cone markers; white tags with a red edge (callsign, GND/level, heading, speed, type); buttons for layers, 3D, globe, recenter, fullscreen; a GND to FL180 altitude bar.
-
-Plan:
-
-- A map style choice (keep "Radar green" as an option): "Real" day map and "Night" map, both from free OpenStreetMap tiles (OpenFreeMap has free coloured styles: liberty, bright, dark), no account or key.
-- Recolour our own layers per style: runways grey with white markings, taxiways with yellow centrelines, aprons light grey, terminals as 3D blocks; aircraft as white or yellow pointed markers; tags as light rounded cards with dark text; alerts keep amber/red.
-- Ground uses the same style and needs the real airport layouts (see the taxiways item above): without them there is nothing realistic to draw.
-- Check every alert and text colour is still readable on both a light and a dark map, on the phone.
+- A map style button under the zoom buttons cycles ☀ Day map, ☾ Night map, ◎ Radar green. Remembered on the device; Day is the default.
+- Day and night use free OpenFreeMap styles (liberty, dark): coloured land, water, roads and town names, and they draw OpenStreetMap runways, taxiways and aprons themselves. No account or key.
+- Our layers: grey runways with a white dashed centre line, yellow taxiway centrelines by day, green centreline and blue edge taxiway lights at night, red stop bars, light aprons, blue-grey 3D terminals.
+- Aircraft: white pointed markers with a dark outline (orange on a warning, red on a conflict).
+- Data tags: rounded cards. White with dark text by day, dark with white text at night; amber when the aircraft is waiting on you (landing or take-off clearance due), purple when selected, red on a conflict or emergency.
+- Selected route purple, go-around preview green, ILS cone blue. Radar sweep only in Radar green.
+- Radio lines and the status line get a dark backing on the real maps so they stay readable.
+- Tested on a phone-sized browser with stand-in maps (the real tiles are blocked in the build sandbox). Not yet seen with the real map tiles on the live site.
+- Still to do for Ground: the real taxiway layouts (item above), so our own airport drawing matches the map.
 
 ## Other open items
 
