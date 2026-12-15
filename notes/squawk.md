@@ -14,7 +14,7 @@ The street map was drawn on top of the radar and had its own camera (zoomed out 
 - Terminals are not marked in that data: large buildings on an apron's edge count as terminals.
 - Taxiway labels: one per name per stretch, spaced by zoom, so they never pile up.
 - Checked in a phone browser at Brussels (day and night) and New York JFK.
-- Still to do: runway length in the wind table ("no airliners" on short runways). Taxiing and the route preview are built (15 Dec).
+- Taxiing, the route preview and runway lengths in the wind table are built (15 Dec).
 
 ## Built 15 Dec 2026: Ground control, smooth taxiing, natural radio voices (Squawk 0d823da, dce7159)
 
@@ -23,7 +23,8 @@ The street map was drawn on top of the radar and had its own camera (zoomed out 
 - No more jumps: the radar moves ground aircraft along their route every frame, up to the point where the server says they stop (hold or queue), never backwards. Checked in a phone-sized browser at Brussels: pushback, taxi clearance, aircraft moving along the taxiway.
 - Automatic Tower: no runway incursions at all ten airports in the test runs.
 - Radio voices: a call is now a few whole recorded phrases instead of about twelve single words; even loudness; "I L S" and word ends no longer clipped; airlines said by name. 4 controller and 6 pilot voices (the 6 clearest).
-- Not done: the tail direction is not kept after pushback (the aircraft then faces along the taxilane); wind table still uses magnetic runway names; the black band at the top of the map in the test browser (needs a phone screenshot).
+- 15 Dec, later: pushback now says where the nose points ("face east"), and the aircraft really ends up facing that way (the way its taxi route leaves). The wind table uses the runways' real directions and shows their lengths.
+- Not done: the black band at the top of the map in the test browser (needs a phone screenshot).
 
 ## Built 14 Dec 2026: a visible Quit button
 
@@ -66,7 +67,7 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 
 ## Already built (Dec 2026)
 
-One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback tail north/east/south/west, go-around preview, wind table per runway.
+One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback "face north/east/south/west", go-around preview, wind table per runway.
 
 ## Parked 14 Dec 2026: release on Steam and as an app (do at the very end)
 
