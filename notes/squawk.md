@@ -31,7 +31,7 @@ The street map was drawn on top of the radar and had its own camera (zoomed out 
 - OpenSky: the game asks it for every aircraft in a box around the airport, signed in with the owner's client ID and secret (set in Vercel). OpenSky blocks big cloud providers, so from Vercel it never answers.
 - Fallback: adsb.lol (free, no key, open data). Requests are spaced 4 s apart, each airport's answer is reused up to 60 s, 15 s pause when it says "too busy". Checked on the live site 15 Dec: Brussels showed 53 real aircraft, 7 on the ground, note "Live data from adsb.lol (OpenSky unavailable)". Lobby counts never use it.
 - Live aircraft on the ground now move along the real taxiways between reports (one report behind), instead of sliding across grass.
-- Gemini voices: a GitHub Actions job ("Gemini voice pack", daily 08:23 UTC, or Run workflow by hand) records the same clips with Gemini into public/voices-gemini and commits them, so the game never calls Gemini while playing. About 9 requests a day on the free tier, so the full pack takes 1-2 weeks; a voice switches to Gemini only when all its clips are done. Needs the repository secret GEMINI_API_KEY (the owner adds it on GitHub; the Vercel copy cannot be read back). First run not yet verified.
+- Gemini voices: a GitHub Actions job ("Gemini voice pack", daily 08:23 UTC, or Run workflow by hand) records the same clips with Gemini into public/voices-gemini and commits them, so the game never calls Gemini while playing. About 9 requests a day on the free tier, so the full pack takes 1-2 weeks; a voice switches to Gemini only when all its clips are done. Secret added 15 Dec; first runs work: 120 of about 11,630 clips recorded (ground voice), lengths match the Kokoro clips (so each clip is the right line). The model sometimes reads its instructions aloud; the script now cuts that off (Squawk fce603c). The free limit is about 10 requests a day, so the whole pack takes roughly a month.
 
 ## Built 14 Dec 2026: a visible Quit button
 
@@ -68,7 +68,7 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 
 ## Other open items
 
-- Gemini voice job: waiting for the GEMINI_API_KEY repository secret, then check the first run. Free-tier requests may be used by Google to improve its products.
+- Gemini voice job: running daily (08:23 UTC). Free-tier requests may be used by Google to improve its products.
 - Not yet verified in production: Neon connection, real METAR, Mapbox basemap. (Live traffic works through adsb.lol.)
 
 ## Already built (Dec 2026)
