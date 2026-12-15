@@ -1,6 +1,6 @@
 # Squawk: parked bugs and plans
 
-Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 15 Dec 2026 (ground control, smooth taxiing, new voices).
+Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 15 Dec 2026 (live traffic via adsb.lol, Gemini voice job, live taxiing, black band fixed).
 
 ## Fixed 13 Dec 2026: the radar was covered by the map
 
@@ -24,7 +24,14 @@ The street map was drawn on top of the radar and had its own camera (zoomed out 
 - Automatic Tower: no runway incursions at all ten airports in the test runs.
 - Radio voices: a call is now a few whole recorded phrases instead of about twelve single words; even loudness; "I L S" and word ends no longer clipped; airlines said by name. 4 controller and 6 pilot voices (the 6 clearest).
 - 15 Dec, later: pushback now says where the nose points ("face east"), and the aircraft really ends up facing that way (the way its taxi route leaves). The wind table uses the runways' real directions and shows their lengths.
-- Not done: the black band at the top of the map in the test browser (needs a phone screenshot).
+- Black band at the top of the map on phones: fixed (Squawk 34d3956). Chromium blacked out a mirror image of the command panel over the map; the panel is now drawn as its own layer.
+
+## Built 15 Dec 2026: live traffic that works on Vercel, live taxiing, Gemini voice job (Squawk 34d3956, 3957e47)
+
+- OpenSky: the game asks it for every aircraft in a box around the airport, signed in with the owner's client ID and secret (set in Vercel). OpenSky blocks big cloud providers, so from Vercel it never answers.
+- Fallback: adsb.lol (free, no key, open data). Requests are spaced 4 s apart, each airport's answer is reused up to 60 s, 15 s pause when it says "too busy". Checked on the live site 15 Dec: Brussels showed 53 real aircraft, 7 on the ground, note "Live data from adsb.lol (OpenSky unavailable)". Lobby counts never use it.
+- Live aircraft on the ground now move along the real taxiways between reports (one report behind), instead of sliding across grass.
+- Gemini voices: a GitHub Actions job ("Gemini voice pack", daily 08:23 UTC, or Run workflow by hand) records the same clips with Gemini into public/voices-gemini and commits them, so the game never calls Gemini while playing. About 9 requests a day on the free tier, so the full pack takes 1-2 weeks; a voice switches to Gemini only when all its clips are done. Needs the repository secret GEMINI_API_KEY (the owner adds it on GitHub; the Vercel copy cannot be read back). First run not yet verified.
 
 ## Built 14 Dec 2026: a visible Quit button
 
@@ -61,13 +68,12 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 
 ## Other open items
 
-- Gemini voices (Google AI Studio): not built. Needs the owner's API key (kept server-side); the free tier's limits are low and unclear; free-tier requests may be used by Google to improve its products. Kokoro in the browser plus the recorded voice pack stay the default.
-- Live OpenSky still shows SIM on Vercel (likely blocked); needs a screenshot after redeploy.
-- Not yet verified in production: Neon connection, live OpenSky, real METAR, Mapbox basemap.
+- Gemini voice job: waiting for the GEMINI_API_KEY repository secret, then check the first run. Free-tier requests may be used by Google to improve its products.
+- Not yet verified in production: Neon connection, real METAR, Mapbox basemap. (Live traffic works through adsb.lol.)
 
 ## Already built (Dec 2026)
 
-One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback "face north/east/south/west", go-around preview, wind table per runway.
+One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback "face north/east/south/west" (where the nose points), go-around preview, wind table per runway.
 
 ## Parked 14 Dec 2026: release on Steam and as an app (do at the very end)
 
