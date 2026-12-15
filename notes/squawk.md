@@ -69,7 +69,7 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 ## Other open items
 
 - Gemini voice job: running daily (08:23 UTC). Free-tier requests may be used by Google to improve its products.
-- Not yet verified in production: Neon connection, real METAR, Mapbox basemap. (Live traffic works through adsb.lol.)
+- Checked on the live site 15 Dec: Neon database (21 games stored), real METAR (Brussels), live traffic (adsb.lol). No Mapbox token is set, so the free OpenFreeMap map is used; its real tiles are not yet seen by Claude (blocked in the build sandbox).
 
 ## Already built (Dec 2026)
 
