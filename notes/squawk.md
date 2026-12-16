@@ -23,6 +23,20 @@ Testing
 - Don't say ground or spawning is fixed without a long simulated game at all ten airports. Screenshots from the owner have shown aircraft stacked on one stand, spawning away from gates and flying 40 kt outbound after earlier "fixes".
 - Never commit the scratch bots (tests/zz-*).
 - Two flights can land on the same stand by hash; stands can physically overlap (EDDF A69/Z69); a parked aircraft a metre short of its route end never leaves. Use deterministic indices and tolerances.
+- Write an audit bot before claiming ground is fixed (16 Dec 2026): a 60-minute game at all ten airports, four ways (nobody playing, a Ground bot, an idle player on Ground, 4x speed), checking every 5 s for spawns on top of others, teleports, aircraft too close, stuck queues, touchdown jumps. It found, after the earlier "fixes": departures spawning on a stand where another still waited (14 callsigns share 8 gates), several departures stacked on one spot at the hold (the row only took over at the hold), departures popping up airborne 30 NM out at game start, arrivals starting on the ground, a 1-1.7 km jump at touchdown. Counts went from 1,017 too-close stationary / 184 teleports / 178 airborne departure spawns / 60 spawns on top to 0.
+- A shortcut can hide a slow model: the touchdown jump made runway occupancy ~20 s shorter. Removing it made the runway busy longer and departures found fewer gaps; check throughput (landed/departed per hour) after a "cosmetic" fix.
+- Timing rules must follow the game speed: at 4x a tick is 20 game-seconds, so a Tower that waits for a landing aircraft to slow below 40 kt misses the gap, and a departure lined up mid-tick is seen as "not stopped". Pass the tick length in, test at 4x too.
+- One go-around can poison a game: a departure lined up in front of it, the go-around flying away for ever at 2,000 ft still counted as inbound. Ask "what if this goes wrong once?" (go-around, cancel line-up), not only the happy path.
+
+## Fixed 16 Dec 2026: ground, gates and spawning audited at all ten airports (Squawk 17b7667, ce1ee47)
+
+- 60-minute games at all ten airports, four ways (nobody, Ground bot, idle Ground player, 4x speed). First run -> now: teleports 184 -> 0, aircraft stacked/too close while stopped 1,017 -> 0, spawns on top of another 60 -> 0, departures appearing in the air 178 -> 0, arrivals starting on the ground 94 -> 0, go-arounds 0 everywhere.
+- At normal speed every airport lands and departs all its traffic. Known limit: at 4x the automatic Tower lets fewer departures out at busy airports (Singapore, Heathrow, Haneda, Sydney), because it only decides every 20 game-seconds.
+- Left: cosmetic line-up legs 20-34 m off the centreline, a few hairpins in baked routes, a few pushback headings that end off the taxi direction.
+
+## Parked 16 Dec 2026: better in-game UI design
+
+Owner: "I want a better UI design in game because it looks cheap, but keep that for the end." Do it after the gameplay work, before release packaging (Steam/PWA). Not started.
 
 ## Built 16 Dec 2026: Ground picks the taxi route, 3D aircraft, cleaner live traffic (Squawk 61d5edb, 967d52a, 9b53198)
 
