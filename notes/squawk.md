@@ -1,6 +1,17 @@
 # Squawk: parked bugs and plans
 
-Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 15 Dec 2026 (live traffic via adsb.lol, Gemini voice job, live taxiing, black band fixed).
+Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 16 Dec 2026 (real SIDs and STARs, label overlap, controller tips).
+
+## Built 16 Dec 2026: real procedures, tips for every position, cleaner labels (Squawk caf4075, d81c611, 737c732)
+
+- Real SIDs, STARs and approach fixes with their altitude and speed limits, from free sources only: the FAA's CIFP for New York JFK and Los Angeles, the VATSIM UK sector file for Heathrow, openScope (MIT) for Frankfurt's GED, and the public AIPs of the UAE, Singapore and Japan. Not the FlightGear/Navigraph data (its licence forbids sharing it).
+- Coverage: JFK, LAX, Dubai, Singapore, Tokyo Haneda full; Heathrow real STARs and SIDs; Frankfurt real fixes without names; Brussels and Paris CDG real SIDs only; Sydney still made up.
+- Computer traffic enters on its STAR and flies every fix of it at the published levels and speeds; departures fly their SID. Aircraft you give instructions to keep doing the same (each STAR fix in turn; SID fixes on the way to the exit, climbing no higher than allowed).
+- One STAR is skipped (Singapore KARTO 2B ends on a downwind and needed a 115° turn onto final, which caused a separation loss).
+- Fix names added to the radio voice pack (with respellings so Kokoro says them right, e.g. SEAVU as "sea view").
+- Tip line for every position (Approach spacing and ILS, Center hand-offs, Tower landings, Ground pushback and stands). A bot playing Approach only from the tips ran 30 minutes clean at 9 of 10 airports.
+- Sector names ("APPROACH 40 NM") now find a free spot on their ring instead of sitting on top of fix names.
+- Checked with screenshots at Dubai, Haneda, JFK and Heathrow; all 622 tests pass; live on Vercel.
 
 ## Fixed 13 Dec 2026: the radar was covered by the map
 
@@ -73,7 +84,7 @@ The owner asked to add these if useful. Verdict: none of them fits Squawk as it 
 
 ## Already built (Dec 2026)
 
-One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback "face north/east/south/west" (where the nose points), go-around preview, wind table per runway.
+One-OK command panel, hidden pause, Solo difficulty, emergencies, player callsigns, live games list, achievements, ranked always-on world with leaderboard, guided first game, push-to-talk, free MapLibre map, radar sweep follows the airport, 2D/3D radar and ground views with recenter and zoom buttons, ground status lines, landing-clearance countdowns, Tower sequencing hints, pushback "face north/east/south/west" (where the nose points), go-around preview, wind table per runway, ground hold / give way, stand picker, one-way taxi flows, flow control for long games, three site themes, on-air ring round the aircraft talking.
 
 ## Parked 14 Dec 2026: release on Steam and as an app (do at the very end)
 
