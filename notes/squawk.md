@@ -149,3 +149,11 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Radio spells coded fixes ("papa golf five two zero") and names French VORs (Epinal, Dijon, Beauvais); push-to-talk understands the same forms.
 - Not possible: YSSY (Airservices Australia's terms forbid reusing its charts; no licensed copy), EBBR arrivals (the Belgian eAIP refuses automated access). EBBR could be done if the owner downloads the AD 2 EBBR STAR charts in a browser and shares the files.
 - Checked by research + verify agents, a two-reviewer code review (found the voice gap and a SOBRA zigzag, both fixed), the full suite (641) and 30-minute bots on every seat at both airports.
+
+
+## 16 Dec 2026: 4x departures, multiplayer presence
+
+- Lesson: at a fast game speed, every "wait for the next decision" hand-over costs a whole tick (20 s at 4x). Three in a row (hold -> line up -> roll) closed every gap between arrivals: Singapore 0 departures an hour. Fix: do the whole sequence inside one simulation step, predicted from the same model that moves the other aircraft. Now 13-14 at every airport, no go-arounds.
+- Lesson: the incursion check reads each aircraft's reported speed, which is its mean over the step, not its speed at the end. "Wait until it is below 40 kt" must use what the checker sees, or it flags an incursion the physics would not.
+- Multiplayer: last_seen_at on every sync, online < 12 s, away < 60 s (background tabs sync about once a minute), offline after. Party card in the lobby. Leaving never ends the game for others; host role passes on; the last one out ends it.
+- Live link for friends: https://squawk-kohl.vercel.app (the long vercel.app links ask for a Vercel login).
