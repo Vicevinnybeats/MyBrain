@@ -163,3 +163,12 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Fix pattern: dead seat = silent 150 s (friends' games only; Solo and ranked worlds keep seats), host moves to a connected player with one guarded UPDATE (race-safe), and pick successors online-first, not just by joined_at.
 - Background tabs: OFFLINE_S 90 s, not 60, for margin over throttled timers.
 - Presence UI: stop announcing once the game has ended (everyone stops syncing and reads as "lost connection").
+
+## Multiplayer review 2 lessons (16 Dec 2026)
+- A time-window lock (`last_tick_at < now() - 5 s`) is not a lock when the work can take longer than the window (slow traffic poll on Vercel): use a lease and release it in `finally`.
+- Anything that changes who works an aircraft must take effect for permission checks at once, not at the next tick, or the old controller keeps it and the new one gets 403.
+- Every hand-off must leave the aircraft with someone who has a command for it (no airborne arrival on Ground, no parked departure on Tower).
+- Points must go through the one function that updates the player score; a raw insert into the event table made the two totals disagree.
+- Per-seat history is not history: seats are deleted on switch/leave/shift end; keep a small history table for "played everything" achievements, and tag events with the user.
+- Audit flakiness: run a 60-minute audit several times and on the base commit before blaming a change (RJTT 4x incursion was there before).
+- Bash heredocs with long python edits can trip the removal safety check; write the edit script to a file first.
