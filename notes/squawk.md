@@ -179,3 +179,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Make the harness match the real tick before trusting it: the automatic Approach's spacing had to be added, and rows dated with game time made vectored aircraft fly 4 × 4x (640 kt). Check the harness at 1x first: clean there means it is fair.
 - A rule checked on a rounded reported value must be predicted on the rounded value too (39.6 kt mean reads 40, an incursion). Predict motion with the same step size as the code that moves it.
 - Live site: games use real live traffic (adsb.lol), so planes appear wherever they really are. The simulated traffic is the one that follows real gates and STARs.
+
+## 16 Dec 2026: simulated traffic by default
+- Owner's choice: games play the simulated traffic (real gates, STARs/SIDs where free to use); Live is a lobby option (`sessions.traffic_mode`).
+- Lesson: a new `not null default X` column backfills every old row with X. When the old behaviour was the other value, add the column with the old value as its default, then `alter column set default` to the new one (both safe to re-run). Checked on Neon: 35 old rows 'live', default 'simulated'.
+- Lesson: a preview that claims "what the first tick shows" must pass the same flags as the tick (here `heldRoles` for Ground/Approach).
