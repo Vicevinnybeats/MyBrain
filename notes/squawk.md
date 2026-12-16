@@ -2,6 +2,17 @@
 
 Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 16 Dec 2026 (real SIDs and STARs, label overlap, controller tips).
 
+## Built 16 Dec 2026: Ground picks the taxi route, 3D aircraft, cleaner live traffic (Squawk 61d5edb, 967d52a, 9b53198)
+
+- Ground chooses each aircraft's taxi route: tap taxiways in order in the panel's VIA list, or switch on "Pick on map" and tap them on the map, or say "taxi to holding point runway two five right via tango, outer, bravo one". The crew reads back the whole route and taxis along it; a route that goes out to a taxiway and back the same way is refused ("Unable, no route via ...").
+- Taxi clearances name every taxiway (no cap); Brussels "INN 4"/"OUT 6" are said Inner/Outer.
+- Real Ground, Tower and Approach frequencies at all ten airports (OurAirports, public domain).
+- 3D view: solid low-poly airliners instead of flat icons.
+- A ding and a pulsing ring when an aircraft comes onto my frequency.
+- Live traffic leaves out tugs and other vehicles, helicopters, gliders, nameless or parked targets, and anything airborne under 60 kt (a KLAX news helicopter showed as a departure at 40 kt).
+- Scheduled departures take the gates in turn, so two never spawn on one stand.
+- Still blocked: real Brussels arrivals (the Belgian AIP site answers 403 to automated access).
+
 ## Built 16 Dec 2026: real procedures, tips for every position, cleaner labels (Squawk caf4075, d81c611, 737c732)
 
 - Real SIDs, STARs and approach fixes with their altitude and speed limits, from free sources only: the FAA's CIFP for New York JFK and Los Angeles, the VATSIM UK sector file for Heathrow, openScope (MIT) for Frankfurt's GED, and the public AIPs of the UAE, Singapore and Japan. Not the FlightGear/Navigraph data (its licence forbids sharing it).
