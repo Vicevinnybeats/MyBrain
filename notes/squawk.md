@@ -172,3 +172,10 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Per-seat history is not history: seats are deleted on switch/leave/shift end; keep a small history table for "played everything" achievements, and tag events with the user.
 - Audit flakiness: run a 60-minute audit several times and on the base commit before blaming a change (RJTT 4x incursion was there before).
 - Bash heredocs with long python edits can trip the removal safety check; write the edit script to a file first.
+
+## Tokyo 4x incursion lessons (16 Dec 2026, Squawk 6818742)
+
+- A rare bug (1 game in 18 under load) is not found by re-running the slow audit: build a fast deterministic sweep (uneven tick lengths, start offsets) in the in-memory harness instead. It found the same bug at six airports in seconds.
+- Make the harness match the real tick before trusting it: the automatic Approach's spacing had to be added, and rows dated with game time made vectored aircraft fly 4 × 4x (640 kt). Check the harness at 1x first: clean there means it is fair.
+- A rule checked on a rounded reported value must be predicted on the rounded value too (39.6 kt mean reads 40, an incursion). Predict motion with the same step size as the code that moves it.
+- Live site: games use real live traffic (adsb.lol), so planes appear wherever they really are. The simulated traffic is the one that follows real gates and STARs.
