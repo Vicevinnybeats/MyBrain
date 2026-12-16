@@ -1,6 +1,27 @@
 # Squawk: parked bugs and plans
 
-Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 16 Dec 2026 (real SIDs and STARs, label overlap, controller tips).
+Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 16 Dec 2026 (lessons section, real SIDs and STARs, label overlap, controller tips).
+
+## Lessons: mistakes not to repeat (read before changing Squawk)
+
+Procedures and data
+- Check that a procedure is published for the runway in use. The game flew SKORR 6 from KJFK 22R, but the FAA chart allows it from 31L/R only; 22R departures fly the KENNEDY FIVE (vector SID). Read the chart's "TAKEOFF RUNWAYS" lines or the CIFP runway transitions, not just the fix list.
+- Don't fill a gap from memory. When the official chart host is blocked, ask to allow that host in the environment (FAA d-TPP: aeronav.faa.gov; UK AIP: nats-uk.ead-it.com, whole AIP as an HTML zip) and read the real chart.
+- A community file is not the chart: the VATSIM UK sector file's CF27R/FI27R are its own names, and its "STAR" lines after the stacks are drawing routes. Its licence is GPL-3.0 (copyleft): check before a public release.
+- Licences: never Navigraph-derived data (FlightGear, X-Plane CIFP .dat, Little Navmap); a repo with no LICENSE is not a source; Airservices Australia (YSSY) forbids reuse without written permission; DFS data is CC BY 4.0 and must be credited.
+- Never get around a site that refuses automated access (Belgian skeyes eAIP). A spoofed browser User-Agent was refused as unauthorised access. Ask the owner to download in a browser instead.
+
+Game geometry
+- STARs that end at a hold 40+ NM out must be carried on along the published initial approach (Paris INA).
+- A STAR ending more than 85° off the final (WSSS KARTO 2B, LFPG MOPAR) or a downwind crossing the departures (LFPG BANOX) breaks the fairness tests. Leave it out.
+- Look at the turn angles of a SID after the 5 NM straight-out: EDDF SOBRA 1F's DF163 made an 87° zigzag (use SOBRA 9P from DF147).
+- New fix or procedure names need the voice pack refreshed (vocab test, then Kokoro recording) and push-to-talk must understand them (coded fixes like PG520 broke "direct").
+
+Testing
+- Run the whole suite after any simulation change: a small change breaks fairness at one airport out of ten.
+- Don't say ground or spawning is fixed without a long simulated game at all ten airports. Screenshots from the owner have shown aircraft stacked on one stand, spawning away from gates and flying 40 kt outbound after earlier "fixes".
+- Never commit the scratch bots (tests/zz-*).
+- Two flights can land on the same stand by hash; stands can physically overlap (EDDF A69/Z69); a parked aircraft a metre short of its route end never leaves. Use deterministic indices and tolerances.
 
 ## Built 16 Dec 2026: Ground picks the taxi route, 3D aircraft, cleaner live traffic (Squawk 61d5edb, 967d52a, 9b53198)
 
