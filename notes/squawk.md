@@ -157,3 +157,9 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: the incursion check reads each aircraft's reported speed, which is its mean over the step, not its speed at the end. "Wait until it is below 40 kt" must use what the checker sees, or it flags an incursion the physics would not.
 - Multiplayer: last_seen_at on every sync, online < 12 s, away < 60 s (background tabs sync about once a minute), offline after. Party card in the lobby. Leaving never ends the game for others; host role passes on; the last one out ends it.
 - Live link for friends: https://squawk-kohl.vercel.app (the long vercel.app links ask for a Vercel login).
+
+## Multiplayer review lessons (16 Dec 2026)
+- A player who closes the tab never calls /leave. Anything keyed on "is seated" (host role, held positions, "last one out") must also look at last_seen_at, or a dead seat blocks the game forever (arrivals never cleared to land, nobody can start/end).
+- Fix pattern: dead seat = silent 150 s (friends' games only; Solo and ranked worlds keep seats), host moves to a connected player with one guarded UPDATE (race-safe), and pick successors online-first, not just by joined_at.
+- Background tabs: OFFLINE_S 90 s, not 60, for margin over throttled timers.
+- Presence UI: stop announcing once the game has ended (everyone stops syncing and reads as "lost connection").
