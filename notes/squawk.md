@@ -105,3 +105,11 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Mobile: make the PWA installable with an offline shell; Capacitor (free) for App Store / Google Play if wanted.
 - Same Vercel server for all of them (multiplayer needs it).
 - Decided against a game engine (Unity / Unreal / Godot): Unreal has no web export, Unity web builds are heavy on phones, and all would mean a full rewrite. The "teleporting" seen on the radar is the update rate (server positions every few seconds), which any engine also has to smooth; the fix is animating ground aircraft along their taxi route every frame and gliding to each new position (in progress, 14 Dec).
+
+## Built 16 Dec 2026: real Paris and Frankfurt procedures (Squawk c1e90f8, 8fbb1ee)
+
+- LFPG (French SIA eAIP, AIRAC 2026-11-26): west STARs VEDUS/MOPIL 9W and EPL/DJL 9W, carried along their published initial approaches (LORNI 1W to PG520, OKIPA 1W to PG522), ILS 26R fixes, SIDs OPALE 7B and ELCOB 7B. MOPAR and BANOX arrivals left out: MOPAR needs a 116° turn onto the final, BANOX's downwind crossed the departures and broke the fairness tests.
+- EDDF (DFS AIP data set, CC BY 4.0, credited in the home page footer): KERAX 6A, SPESA 6B, EMPAX 6B, DEBHI 2B, ILS Z 25R, SIDs OBOKA 6G, SOBRA 9P, ANEKI 4F (25C's SIDs: 25R is landing-only).
+- Radio spells coded fixes ("papa golf five two zero") and names French VORs (Epinal, Dijon, Beauvais); push-to-talk understands the same forms.
+- Not possible: YSSY (Airservices Australia's terms forbid reusing its charts; no licensed copy), EBBR arrivals (the Belgian eAIP refuses automated access). EBBR could be done if the owner downloads the AD 2 EBBR STAR charts in a browser and shares the files.
+- Checked by research + verify agents, a two-reviewer code review (found the voice gap and a SOBRA zigzag, both fixed), the full suite (641) and 30-minute bots on every seat at both airports.
