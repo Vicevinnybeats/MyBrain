@@ -9,6 +9,7 @@ Procedures and data
 - Don't fill a gap from memory. When the official chart host is blocked, ask to allow that host in the environment (FAA d-TPP: aeronav.faa.gov; UK AIP: nats-uk.ead-it.com, whole AIP as an HTML zip) and read the real chart.
 - A community file is not the chart: the VATSIM UK sector file's CF27R/FI27R are its own names, and its "STAR" lines after the stacks are drawing routes. Its licence is GPL-3.0 (copyleft): check before a public release.
 - Licences: never Navigraph-derived data (FlightGear, X-Plane CIFP .dat, Little Navmap); a repo with no LICENSE is not a source; Airservices Australia (YSSY) forbids reuse without written permission; DFS data is CC BY 4.0 and must be credited.
+- Licence check (16 Dec 2026, research + verify agents): only the FAA (KJFK, KLAX: public domain) and DFS (EDDF: CC BY 4.0) clearly allow reuse. The UK (NATS), French SIA, UAE GCAA, Singapore CAAS and Japan MLIT AIPs ask for permission before reuse, as skeyes (EBBR) and Airservices (YSSY) do. The game uses only facts from them (fix names, positions, levels, speeds), not the charts. Before a paid release (Steam, app stores) the owner must decide: ask those authorities, or swap to made-up routes there. Airservices has a published request process (data.airservices@airservicesaustralia.com, from about AUD 355); skeyes' contact is in eAIP GEN 3.1.
 - Never get around a site that refuses automated access (Belgian skeyes eAIP). A spoofed browser User-Agent was refused as unauthorised access. Ask the owner to download in a browser instead.
 
 Game geometry
