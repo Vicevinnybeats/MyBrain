@@ -184,3 +184,11 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Owner's choice: games play the simulated traffic (real gates, STARs/SIDs where free to use); Live is a lobby option (`sessions.traffic_mode`).
 - Lesson: a new `not null default X` column backfills every old row with X. When the old behaviour was the other value, add the column with the old value as its default, then `alter column set default` to the new one (both safe to re-run). Checked on Neon: 35 old rows 'live', default 'simulated'.
 - Lesson: a preview that claims "what the first tick shows" must pass the same flags as the tick (here `heldRoles` for Ground/Approach).
+
+## 17 Dec 2026: voice in every browser, clips, scope default
+- Push-to-talk falls back to Whisper (onnx-community/whisper-base.en, 8-bit, ~77 MB, transformers.js in a module worker) where the browser has no SpeechRecognition (Firefox). Prompting Whisper with the scope's callsigns, fixes and phrases fixed "This end" for "descend"; tiny.en wrote "Pupa" for "Papa".
+- Hugging Face now serves weights from us.aws.cdn.hf.co (added to the Squawk environment with huggingface.co, cdn-lfs hosts and cdn.jsdelivr.net).
+- The Kokoro voice script uses sherpa-onnx with the kokoro-multi-lang-v1_0 folder from the k2-fsa GitHub release, not the HF repo directly. 36 pilot refusal clips were missing.
+- Map default follows the site theme: scope for Midnight/Graphite, day for Daylight (owner). A device's own pick still wins.
+- Spawn audit (60 min x 10 airports x 1x/4x x 3 seat setups): the old entry rule ignored heading, so overflights appeared flying away; held arrivals entered late inside the zone; a vectored overflight row lingered 45 s real (3 game min at 4x) and blocked its next pass. Fix branch wf/spawn-fixes under review.
+- Lesson: run audits with sparse ticks too (a hidden tab ticks every 10 s real = 40 s game at 4x); a narrow entry window can skip a whole pass.
