@@ -192,3 +192,10 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Map default follows the site theme: scope for Midnight/Graphite, day for Daylight (owner). A device's own pick still wins.
 - Spawn audit (60 min x 10 airports x 1x/4x x 3 seat setups): the old entry rule ignored heading, so overflights appeared flying away; held arrivals entered late inside the zone; a vectored overflight row lingered 45 s real (3 game min at 4x) and blocked its next pass. Fix branch wf/spawn-fixes under review.
 - Lesson: run audits with sparse ticks too (a hidden tab ticks every 10 s real = 40 s game at 4x); a narrow entry window can skip a whole pass.
+
+## 17 Dec 2026 (late): spawns, phone app, desktop app live (Squawk 5970600, 230946e)
+- Live: spawn rules part 2 (aircraft enter only at the scope edge, flying in; lobby clock stands still), the installable phone app (PWA: manifest, offline page, service worker) and the Steam desktop app source (`desktop/`, Tauri v2; not built on GitHub yet, Windows/macOS untested).
+- Steam is the owner's to do: Steamworks partner account, USD 100 Steam Direct fee, store page, 8 achievements, `STEAM_APP_ID` repo variable, SteamPipe upload (desktop/README.md).
+- Lesson: "no tick for N seconds" is not "the scope is empty". Rows are rewritten each tick, so a background tab ticking once a minute left everything on screen; with a 45 s reopen rule every such tick acted like a game start and let held arrivals in at 40-41 NM. Reopen only after a long silence (`REOPEN_S` 300 s), and test the throttled-tab gap.
+- Lesson: a workflow run can die on the 5-hour usage limit with nothing cached; resume it after the reset from its script file, and tell the new run to reuse the scratch data the cut-off run left.
+- Lesson: start workflows from the repo they work on (cwd), else `isolation: 'worktree'` makes the worktree in the wrong repo.
