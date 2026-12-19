@@ -1,6 +1,6 @@
 # Squawk: parked bugs and plans
 
-Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 16 Dec 2026 (lessons section, real SIDs and STARs, label overlap, controller tips).
+Notes for the Squawk ATC game (repo Vicevinnybeats/Squawk, branch claude/clever-carson-op66je, which Vercel deploys to production). Parked: diagnosed only, nothing changed yet. Build when the owner says "start". Last updated 19 Dec 2026 (runway by wind, real stands, calm play).
 
 ## Lessons: mistakes not to repeat (read before changing Squawk)
 
@@ -199,3 +199,15 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: "no tick for N seconds" is not "the scope is empty". Rows are rewritten each tick, so a background tab ticking once a minute left everything on screen; with a 45 s reopen rule every such tick acted like a game start and let held arrivals in at 40-41 NM. Reopen only after a long silence (`REOPEN_S` 300 s), and test the throttled-tab gap.
 - Lesson: a workflow run can die on the 5-hour usage limit with nothing cached; resume it after the reset from its script file, and tell the new run to reuse the scratch data the cut-off run left.
 - Lesson: start workflows from the repo they work on (cwd), else `isolation: 'worktree'` makes the worktree in the wrong repo.
+
+## 18-19 Dec 2026: real stands, calm play, runway by wind (Squawk up to 3d58d1a)
+- Live: real stands from OSM parking positions, before-taxi checks (1 minute), follow an aircraft from its strip, open-games list with Close, new start menu and loading screen, arrivals join the final at 30° like radar vectors, and the runway picked by the wind at eight airports (EBBR 25R/07L, KJFK 22R/04L, WSSS 20R/02L, KLAX 24R/06L, KATL 26L/08R, EDDF 25R/07L, EHAM 18C/36C, OMDB 30R/12L).
+- Waiting on the owner: the Brussels ILS 07L approach chart (approach points are worked out until then), Steam, tests with friends, phone install, the Windows/Mac apps. Tokyo 16L needs a login to AIP Japan.
+- Lesson: an Overture "gate" point is the passenger gate on the terminal wall, not where the aircraft parks. Use OSM `aeroway=parking_position` (the stop and the lead-in line).
+- Lesson: a new runway configuration stays held back (`HELD_BACK`) until the Approach tip bot plays it as cleanly as the default; the data can go in first.
+- Lesson: when all arrivals come from one side, the tips' circuits and spacing turns must go to the other side, and followers in the stream are spaced by speed. Gate such rules so they are a no-op at every default, and hash the defaults against the base to prove it.
+- Lesson: holds behind a displaced threshold (EBBR 07L) give no departure route; line up where the entry meets the centreline instead.
+- Lesson: read a chart's title before using it. EBBR SID.04 is runway 19, not 07.
+- Lesson: bot results vary from run to run. Replay the base game before blaming a change for one odd game.
+- Lesson: a realism rule for a player's seat (before-taxi checks) must not leak into the computer's scripted plan: with nobody seated it cost 12 departures in 9 games.
+- Lesson: games left by a plain link stay open unseen and count against the open-game limit. Give players a list with Close, and ask before leaving a game.
