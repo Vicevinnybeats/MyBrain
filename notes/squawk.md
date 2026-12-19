@@ -231,3 +231,12 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Owner said yes to moving the live site to `main`. `main` now exists on GitHub (same code as the claude branch).
 - Two settings only the owner can change: GitHub Default branch -> `main`, and Vercel Production Branch Tracking -> `main`. The session's GitHub proxy blocks repo settings, and the Vercel tools have no production-branch field. Don't retry those calls; tell the owner the steps.
 - After the switch: claude branch = previews; to go live, merge into `main`. The Gemini voice job pushes to the default branch, so merge `main` back into the claude branch first.
+
+## 19 Dec 2026: rapid exits (Squawk)
+- Problem: with the Approach tips, Singapore (WSSS) got very few departures. Its arrivals slowed to taxi speed before turning off a 28 degree exit 2 km down the runway, so they held the runway 66-79 s.
+- Fix: a route that leaves the runway in use at 45 degrees or less is a rapid exit. The aircraft turns off at 40 kt (the incursion rule's speed) and slows to taxi speed once clear of the runway strip. Same rule in the scripted plan and for aircraft flown from their row.
+- Result: every runway setup now clears in 62 s or less. With the tips, WSSS departures went 8 -> 21 and 15 -> 25 an hour. Landings and safety were the same everywhere.
+- Gotcha: a stand reached by a 90 degree exit at the same turn-off point as a rapid one is a different exit (KATL S55). Compare the exit kind too, not only where it turns off.
+- Lesson: one game got worse (EDDF 07L, seed 2). Seeds 3-6 were better than the base, so it was noise. Run more seeds before blaming a change for one bad game.
+- LFPG arrivals leaving the taxiway were already fixed by the earlier rebake (routes follow the taxiway onto the runway). Checked with a tighter scratch test, so no code was needed.
+- Parked by the owner: the GitHub/Vercel switch to `main`, and the Steam tasks.
