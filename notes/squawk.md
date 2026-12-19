@@ -226,3 +226,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - 60-minute bots, 15 changed runway setups x nobody/Ground/Approach at 4x/10 s, seeds 1-2: same landings, same safety, 76 more departures in 90 games (WSSS 02L 18 -> 30 an hour with nobody seated). The first version cost EHAM 36C a sixth of its departures (lined up 320 m down the runway); the shallow-join cut fixed it.
 - Lesson: a geometry fix on the ground can change runway occupancy. Always run the bots on every setup whose path changed, and look per setup, not only at the total.
 - Tutorial card: on a phone on its side it covered the message line. Made it smaller there, added Hide/Show, and the message line now keeps clear of it like it does of the conflict alerts.
+
+## Production branch move (19 Dec 2026)
+- Owner said yes to moving the live site to `main`. `main` now exists on GitHub (same code as the claude branch).
+- Two settings only the owner can change: GitHub Default branch -> `main`, and Vercel Production Branch Tracking -> `main`. The session's GitHub proxy blocks repo settings, and the Vercel tools have no production-branch field. Don't retry those calls; tell the owner the steps.
+- After the switch: claude branch = previews; to go live, merge into `main`. The Gemini voice job pushes to the default branch, so merge `main` back into the claude branch first.
