@@ -211,3 +211,10 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: bot results vary from run to run. Replay the base game before blaming a change for one odd game.
 - Lesson: a realism rule for a player's seat (before-taxi checks) must not leak into the computer's scripted plan: with nobody seated it cost 12 departures in 9 games.
 - Lesson: games left by a plain link stay open unseen and count against the open-game limit. Give players a list with Close, and ask before leaving a game.
+
+## 19 Dec 2026: Gatwick 4x landings (Squawk 1273c49)
+- Gatwick landed 33/h at 4x/10 s vs 38 at 1x. Cause: flow control compared the new arrival's script position NOW with inbound rows where the LAST tick left them (40 s of game old at 4x): gaps read ~3 NM short, and the arrival landing in the step still held one of the 6 slots. The held arrival passed the edge before the next tick and skipped its pass.
+- Fix: with nobody on Approach, project each row forward by speed x step (`toGoNow`); a row that lands within the step frees its slot. All 22 runway setups: 4x landings 785 -> 831, no new go-arounds/losses/incursions.
+- Lesson: in any check mixing rows (stale, from the last tick) with script positions (now), bring both to the same moment. At 1x the error is tiny, so it only shows at 4x/sparse ticks.
+- Lesson: the Approach tip bot got worse with more arrivals (5 GA vs 1), so a player on Approach keeps the old count. Always run the Approach bot too, not just nobody/Ground.
+- Cheap bot set that took ~20 min: 22 keys x {none 1x/5, none 4x/10, ground 4x/10, approach 4x/10} x seeds 1-2, base and branch in parallel worktrees, --maxWorkers=2 each.
