@@ -240,3 +240,12 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: one game got worse (EDDF 07L, seed 2). Seeds 3-6 were better than the base, so it was noise. Run more seeds before blaming a change for one bad game.
 - LFPG arrivals leaving the taxiway were already fixed by the earlier rebake (routes follow the taxiway onto the runway). Checked with a tighter scratch test, so no code was needed.
 - Parked by the owner: the GitHub/Vercel switch to `main`, and the Steam tasks.
+
+## 20 Dec 2026: busy runways, 1000-player load test, play-test (Squawk)
+- Busy-runway departures with the Approach tips: a departure cleared for takeoff that reached its line-up point still rolling (about 11 kt) was taken for one already on its takeoff roll and skipped the "runway clear" check. Fix: one at its line-up point waits like one stopped there. Small gain (+7/+4 departures in 44 games), safety the same.
+- Rejected: letting a departure line up behind a lander that is rolling away. +6/+4 departures, but 2-3 runway incursions: the vacate guess right after touchdown is about 8 s too hopeful. Don't try this again without a better vacate estimate.
+- Load test, 1000 players on a production build against a local Postgres: no 5xx, no server errors, no bad positions or duplicate callsigns in about 90,000 syncs. One `next start` process uses one core and tops out around 290 requests a second.
+- Speed-up: runway layouts, runway ends, STAR routes and landing ends are now cached per airport object (WeakMaps); same output, about 20% less server CPU, sync p95 19-23 ms at 300 players. Profile with `NODE_OPTIONS=--cpu-prof` and `next build --no-mangling`.
+- Free tiers cannot carry 1000 players: polling every 2.5 s is about 35 million requests a day; Vercel Hobby is about 1 million a month.
+- Gotchas: never load-test production. Turbopack breaks on a symlinked node_modules in a worktree; copy it with `cp -al`. After a rebuild, kill the old next-server on the port first, or it keeps serving the stale build.
+- Play-test in Chrome (six airports, desktop and phone): strips said "outbound" for an arrival turned away and "taxiing" for a departure at its stand. Fixed with `statusLabel` (by where the flight goes). The help opens by itself for a new player; a test script must close it first.
