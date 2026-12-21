@@ -255,3 +255,15 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Busy runways with the Approach tips: for an arrival cleared to land, the automatic Tower counted the time to the 4 NM runway zone (any threshold), so a departure had to be off about 50 s earlier than the incursion rule needs. Now it counts to 2.5 NM from that arrival's own threshold (`secondsToShortFinal`). Tip bot at 4x/10 s: 598 -> 688 departures over 22 runway setups, landings and safety the same. Nobody and Ground bots: a few more departures, still 0/0/0.
 - Lesson: when the Tower waits "too long", check the timing measures the same thing the safety rule measures. The two had drifted apart (zone vs short final).
 - Lesson: one game with an extra separation loss (EDDF seed 1, two arrivals the bot works) came back again; four more seeds were the same in both trees. Run more seeds before blaming the change.
+
+## 20-21 Dec 2026: holds, weather, emergencies, guides, daily, ranks, Delivery (Squawk up to 7dc03ea)
+
+- Built from the owner's list "1 to 5" and "7": holding at a fix, changing weather (fog/LVP, storm cells, wind shift with a runway change that drains the old runway first), six emergency kinds (bird strike and hydraulic failure close the runway for a few minutes), a guided game per position, a daily challenge (same game for everyone, one counted go a day), career ranks from lifetime points.
+- Clearance Delivery: a fifth position before Ground with each airport's real Delivery/Clearance frequency. Departures at the stand call for their route clearance; the player gives destination, SID, initial climb and squawk, then hands to Ground. With nobody on Delivery the game is unchanged.
+- Lessons:
+  - A new command field must also go in the command route's `PATCHABLE` list, or the readback works but nothing is saved. Test through the real route, not by writing the row directly.
+  - Phrase-list lines must use the pack's sample callsign: raw fleet callsigns are not in the voice vocabulary and break the recorder.
+  - Kokoro respellings: every part must be a word in the model's lexicon ("doo" is not).
+  - The first tick of a game writes no radio calls; start a test session a little before the flight appears.
+  - Before starting a test server, look for an old one still holding the port (an earlier session's `next start`).
+- Open: QTR8EW jumps about 119 NM when its pass restarts; no new traffic of ours for about 30 minutes around a runway change.
