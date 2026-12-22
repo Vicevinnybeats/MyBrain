@@ -279,3 +279,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: a heading read as the track a few metres either side of a point where the route turns (end of a pushback) draws the aircraft halfway between the two legs. At a stop, use the leg it will move along.
 - Lesson: "different every game" is limited by how many calm moments the timetable has (5-9 per 42 min); picking among them helps a little, real variety needs the flights themselves varied per game.
 - Lesson: a short tap on a hold-to-talk button reads as two calls; support tap-to-toggle and pointer capture.
+
+## 22 Dec 2026: different flights per game (a82a00d)
+- Each new simulated game gets a `crew_seed`; every slot flies one of five crews (other airline, same wake category, even flight number). Only names and types change, so times, routes, gates and fairness stay the same.
+- Lesson: `lib/schema.ts` runs in `--;` chunks, one statement each. A new `alter table` needs its own `--;` line before it, or PGlite fails every DB test with "cannot insert multiple commands into a prepared statement".
+- Lesson: to test a variant everywhere, force it with a temporary env check in the lib, run the play tests, then restore the file from a backup.
