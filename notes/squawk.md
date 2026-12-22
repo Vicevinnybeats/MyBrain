@@ -298,3 +298,10 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: an opt-in that removes traffic (rush hours' quiet start) must be checked against the opening picker, or the seat opens empty.
 - Lesson: a soak that tracks callsigns across gaps reports "jumps" when a flight leaves and its next pass enters. Check the script before calling it a bug.
 - Tap to talk needs three guards: no latch if nothing started, ignore the release of the press that ended a latch, unlatch when the call ends on its own.
+
+## Bug hunt round 3 (22 Dec 2026)
+- A game clock that runs on with the tab closed is not a game played: judge "ran its length" on the last tick, not the wall clock.
+- Every route that changes a seat (join, break, leave) needs the same challenge rules as the speed route; check them together.
+- `request.json()` can be `null` or a list: a helper that returns "the body" must return an object or `{}`.
+- Client chips that count game time must use the server's clock (last sync's server time + elapsed), never `Date.now()` alone.
+- Don't reset `sim_paused` at the end of a game: the paused clock's frozen value is what later checks read.
