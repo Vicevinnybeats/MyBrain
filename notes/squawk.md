@@ -273,3 +273,9 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
   - Lesson: build each new feature as opt-in or seat-dependent (null = old behaviour) so the bot games and every other test play exactly as before by construction; then the full suite proves nothing else moved.
   - Lesson: the computer's own clearances are not written to the radio log; a test that counts takeoffs or landings must read aircraft positions, not readbacks.
   - Lesson: a seat's designed conflicts (Center's crossings) are the player's; tests of the computer's work must leave them out by the role at the moment the conflict is flagged, since the row may be gone later.
+
+## 22 Dec 2026 (later)
+- Built: training drills, weekly tournament, overtime/fatigue, taxiway works (Ground routes round a closed stretch), tap-to-talk, straight pushbacks, random game openings. Parked by owner: more airports, sound effects.
+- Lesson: a heading read as the track a few metres either side of a point where the route turns (end of a pushback) draws the aircraft halfway between the two legs. At a stop, use the leg it will move along.
+- Lesson: "different every game" is limited by how many calm moments the timetable has (5-9 per 42 min); picking among them helps a little, real variety needs the flights themselves varied per game.
+- Lesson: a short tap on a hold-to-talk button reads as two calls; support tap-to-toggle and pointer capture.
