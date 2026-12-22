@@ -284,3 +284,9 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Each new simulated game gets a `crew_seed`; every slot flies one of five crews (other airline, same wake category, even flight number). Only names and types change, so times, routes, gates and fairness stay the same.
 - Lesson: `lib/schema.ts` runs in `--;` chunks, one statement each. A new `alter table` needs its own `--;` line before it, or PGlite fails every DB test with "cannot insert multiple commands into a prepared statement".
 - Lesson: to test a variant everywhere, force it with a temporary env check in the lib, run the play tests, then restore the file from a backup.
+
+## Voice check (22 Dec 2026)
+- Lesson: test voice by round trip. Make the game say every instruction, then parse it back. That found bugs a word list never would.
+- Push-to-talk must fit a level to the seat (Approach: feet, Center: flight level), like the typed command line. Before, the server refused them.
+- Levels are flight levels above each airport's transition altitude, not 18,000 ft everywhere.
+- A recognizer can write a callsign as its code ("IBE4024"). Read it as airline + number, or it goes to the selected aircraft.
