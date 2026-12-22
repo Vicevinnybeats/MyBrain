@@ -305,3 +305,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - `request.json()` can be `null` or a list: a helper that returns "the body" must return an object or `{}`.
 - Client chips that count game time must use the server's clock (last sync's server time + elapsed), never `Date.now()` alone.
 - Don't reset `sim_paused` at the end of a game: the paused clock's frozen value is what later checks read.
+
+## Bug hunt round 7 (22 Dec 2026)
+- Replays thinned to 900 frames (Vercel's 4.5 MB answer limit); multiplayer seat races (join past the limit, last two leaving together); dead seats no longer count; the radar flies the server's own flight model between syncs.
+- Lesson: a check-then-insert in two statements races; count in the insert itself, then re-check the order and take back the extra row.
+- Lesson: to draw motion between server updates, run the server's own step function with the server's own step size. A smoother model with finer steps still disagrees with the server by up to a kilometre in a turn.
