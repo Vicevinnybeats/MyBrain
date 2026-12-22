@@ -290,3 +290,11 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Push-to-talk must fit a level to the seat (Approach: feet, Center: flight level), like the typed command line. Before, the server refused them.
 - Levels are flight levels above each airport's transition altitude, not 18,000 ft everywhere.
 - A recognizer can write a callsign as its code ("IBE4024"). Read it as airline + number, or it goes to the selected aircraft.
+
+## Bug hunt round 2 (22 Dec 2026, b36c1d3)
+- Lesson: when one step picks several random events (emergency, request, radio failure), let each pick see the others' changes, or one aircraft gets two at once.
+- Lesson: never scale a whole random stream to make something "more often". Scale only the chance; the later draws (kind, aircraft) must stay uniform.
+- Lesson: a feature that changes who flies (crews) can break parity rules keyed on the callsign. Key such rules on the slot's own callsign.
+- Lesson: an opt-in that removes traffic (rush hours' quiet start) must be checked against the opening picker, or the seat opens empty.
+- Lesson: a soak that tracks callsigns across gaps reports "jumps" when a flight leaves and its next pass enters. Check the script before calling it a bug.
+- Tap to talk needs three guards: no latch if nothing started, ignore the release of the press that ended a latch, unlatch when the call ends on its own.
