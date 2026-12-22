@@ -320,3 +320,9 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Player-named taxi routes: check that the result doesn't taxi along the runway in use. Measure distance moved down the runway, not metres inside the strip (crossings are fine).
 - A readback must match what is flown: refuse an option the simulation can't do, never read it back and ignore it.
 - A test that depends on the wall clock (which traffic exists now) must not assert things the design doesn't guarantee.
+
+## 22 Dec 2026: voice, live spawns, map look
+- Desktop push-to-talk heard only the callsign: Chrome's on-device recognizer with boosted callsign phrases ended runs after the callsign, and words a run never finalised were dropped. Now the online recognizer by default and unfinalised words are kept. Lesson: don't boost phrases into a recognizer; keep interim text when a run ends.
+- Pilots read back the full computed taxi route, not the taxiways the controller said: read back what was said.
+- "Aircraft at other airports on Ground": only with Live traffic; the 60 NM feed includes parked aircraft at nearby fields. Filter ground traffic to 4 NM of the field.
+- New "Night ops" map style (navy, grass islands, yellow taxi lines, runway arrows, amber selection), default for dark themes.
