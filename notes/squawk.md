@@ -266,4 +266,6 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
   - Kokoro respellings: every part must be a word in the model's lexicon ("doo" is not).
   - The first tick of a game writes no radio calls; start a test session a little before the flight appears.
   - Before starting a test server, look for an old one still holding the port (an earlier session's `next start`).
-- Open: QTR8EW jumps about 119 NM when its pass restarts; no new traffic of ours for about 30 minutes around a runway change.
+- Fixed 22 Dec 2026 (Squawk bc88d57): a looping overflight starting its next pass is now a new flight (no 119 NM jump); during a runway change the new runway's first arrivals come in early, so the gap between the last old landing and the first new one is 6-9 min instead of 15-20.
+  - Lesson: a looping script reuses its callsigns. Any code that matches rows to the script by callsign must check that the position still makes sense.
+- Open: only the owner's two settings (GitHub default branch and Vercel production branch to main) and Steam.
