@@ -310,3 +310,13 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Replays thinned to 900 frames (Vercel's 4.5 MB answer limit); multiplayer seat races (join past the limit, last two leaving together); dead seats no longer count; the radar flies the server's own flight model between syncs.
 - Lesson: a check-then-insert in two statements races; count in the insert itself, then re-check the order and take back the extra row.
 - Lesson: to draw motion between server updates, run the server's own step function with the server's own step size. A smoother model with finer steps still disagrees with the server by up to a kilometre in a turn.
+
+## Bug hunt round 8 (22 Dec 2026, commit e8b596d)
+
+- Every way a game can end (Quit, sweep, abandoned-game clean-up, overdue clock) must go through one judge function (`judgeEnded`). A bare `update ... set status = 'ended'` skipped Clean sheet and scenario stars.
+- Count achievements only from seats in a game that started. Lobby seat-switching earned "Every seat".
+- Anything that ends on a clock (dailies, weekly goes, scenarios) needs closing where its board is read. Otherwise a go left with the tab closed sits off the board, and badges go out too early.
+- A hand-off must drop instructions only the old position can undo ("hold position" kept under Tower = stuck for good).
+- Player-named taxi routes: check that the result doesn't taxi along the runway in use. Measure distance moved down the runway, not metres inside the strip (crossings are fine).
+- A readback must match what is flown: refuse an option the simulation can't do, never read it back and ignore it.
+- A test that depends on the wall clock (which traffic exists now) must not assert things the design doesn't guarantee.
