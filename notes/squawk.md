@@ -269,3 +269,7 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Fixed 22 Dec 2026 (Squawk bc88d57): a looping overflight starting its next pass is now a new flight (no 119 NM jump); during a runway change the new runway's first arrivals come in early, so the gap between the last old landing and the first new one is 6-9 min instead of 15-20.
   - Lesson: a looping script reuses its callsigns. Any code that matches rows to the script by callsign must check that the position still makes sense.
 - Open: only the owner's two settings (GitHub default branch and Vercel production branch to main) and Steam.
+- Built 22 Dec 2026 (owner's list "1 to 12", last commit 87ecae5): wake turbulence spacing, wrong readbacks to correct, pilot requests, published missed approaches, radio failure (7600), scenarios with stars, game replay, rush hours, text chat in multiplayer, a Dutch interface, a stats page, and two runways at once at Heathrow (27R/27L) and Frankfurt (25R/25C).
+  - Lesson: build each new feature as opt-in or seat-dependent (null = old behaviour) so the bot games and every other test play exactly as before by construction; then the full suite proves nothing else moved.
+  - Lesson: the computer's own clearances are not written to the radio log; a test that counts takeoffs or landings must read aircraft positions, not readbacks.
+  - Lesson: a seat's designed conflicts (Center's crossings) are the player's; tests of the computer's work must leave them out by the role at the moment the conflict is flagged, since the row may be gone later.
