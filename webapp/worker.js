@@ -52,7 +52,17 @@ async function rawSetting(v) {
   return '';
 }
 const clean = (x) => String(x).trim().replace(/^["'`]+|["'`]+$/g, '').replace(/^(Bearer|token)\s+/i, '').trim();
-async function setting(v) { return clean(await rawSetting(v)); }
+// A Secrets Store read counts toward Cloudflare's 50 outgoing requests per run,
+// so each value is read once per minute, not once per GitHub call.
+const settingCache = new WeakMap();
+async function setting(v) {
+  if (!v || typeof v !== 'object') return clean(await rawSetting(v));
+  const hit = settingCache.get(v);
+  if (hit && Date.now() - hit.at < 60e3) return hit.value;
+  const value = clean(await rawSetting(v));
+  if (value) settingCache.set(v, { value, at: Date.now() });
+  return value;
+}
 
 // The token's shape, never its value: which kind, how long, whether it was pasted with extras.
 async function tokenShape(v) {
@@ -136,8 +146,8 @@ function explainRefusal(step, status, d, repo, env) {
 }
 
 // Start the "Add a map" run for one repository at one commit.
-async function startMapping(env, repo) {
-  const head = await headCommit(env, repo);
+async function startMapping(env, repo, sha) {
+  const head = sha ? { sha } : await headCommit(env, repo);
   if (head.error) return { ok: false, status: head.error, step: 'read', detail: head.detail };
   const ts = String(Date.now());
   const sig = await hmac(env, passMessage(repo, head.sha, ts));
@@ -490,13 +500,16 @@ async function refreshAll(env) {
   // stops after 24 hours so a repo that keeps failing doesn't retry forever.
   const before = Date.parse(env.REMAP_BEFORE || '');
   const remapping = Number.isFinite(before) && Date.now() < before + 24 * 3600e3;
+  let started = 0;
   for (const m of maps) {
     if (!m.source) continue;
+    if (started >= 15) break;  // the rest next hour (Cloudflare allows 50 requests per run)
     const stale = remapping && !(Date.parse(m.published || '') >= before);
     if (!stale && only.length && !only.includes(m.source.toLowerCase())) continue;
     const head = await headCommit(env, m.source);
     if (head.error || (!stale && head.sha === m.commit)) continue;
-    const res = await startMapping(env, m.source);
+    const res = await startMapping(env, m.source, head.sha);
+    if (res.ok) started++;
     console.log(`refresh ${m.source}: ${res.ok ? 'started' : 'failed ' + res.status}`);
   }
 }

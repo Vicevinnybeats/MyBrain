@@ -148,6 +148,12 @@ assert.deepEqual(refreshed, ['Vicevinnybeats/Cardly']);
   assert.deepEqual(await run({ REMAP_BEFORE: new Date().toISOString() }), ['Vicevinnybeats/Cardly', 'Vicevinnybeats/GNARL']);
   assert.deepEqual(await run({ REMAP_BEFORE: new Date(Date.now() - 25 * 3600e3).toISOString() }), []);
   assert.deepEqual(await run({ REMAP_BEFORE: '2000-01-01T00:00:00Z' }), []);
+  // Secrets Store token: read once per run, one GitHub "latest commit" call per map
+  let reads = 0;
+  const store = { get: async () => { reads++; return 'ghp_' + 'x'.repeat(36); } };
+  assert.deepEqual(await run({ REMAP_BEFORE: new Date().toISOString(), GITHUB_TOKEN: store }), ['Vicevinnybeats/Cardly', 'Vicevinnybeats/GNARL']);
+  assert.equal(reads, 1);
+  assert.equal(calls.filter(c => c.url.includes('/commits/HEAD')).length, 2);
 }
 // usage meter: MyBrain's own count without a Cloudflare token
 {
