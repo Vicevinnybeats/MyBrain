@@ -326,3 +326,9 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Pilots read back the full computed taxi route, not the taxiways the controller said: read back what was said.
 - "Aircraft at other airports on Ground": only with Live traffic; the 60 NM feed includes parked aircraft at nearby fields. Filter ground traffic to 4 NM of the field.
 - New "Night ops" map style (navy, grass islands, yellow taxi lines, runway arrows, amber selection), default for dark themes.
+
+## 23 Dec 2026
+- Renaming callsigns: keep the old names as the simulation's keys (a map from new to old), so every hash and timetable stays the same; check with a hash against a base worktree.
+- Holding a vehicle off the runway: a stop for one can make the one behind it stop on the runway. Let the whole queue ahead move up, not just the first.
+- Fast speech: recognizers glue words ("ryanair82l", "82lima") and drop "heading"/"speed". Test the parser with fast phrasings, not only clean ones.
+- New spoken names need a respelling for the voice model; check new phrase words against its lexicon before recording.
