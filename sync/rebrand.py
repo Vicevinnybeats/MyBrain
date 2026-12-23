@@ -197,6 +197,72 @@ PATCHES: list[tuple[str, str, str]] = [
         '            print("Code map updated (free, no AI). For docs/PDF/images: /graphify --docs (needs local Ollama).")\n'
         '            if False and not (  # MyBrain: no paid-AI tips\n',
     ),
+    # 8b. Follow Python re-exports (`from pkg.api import f` where pkg/api.py
+    #     only does `from pkg.impl import f`). Upstream #5229 limits call links
+    #     to the imported file and so dropped every call made through a
+    #     re-exporting module; this lets the check follow the chain.
+    (
+        "graphify/extract.py",
+        '            python_import_files = (\n'
+        '                {_resolve_cached(target_file)} if target_file is not None\n'
+        '                else {Path(p) for p in python_module_alias_files.get(_make_id(module_name), ())}\n'
+        '            )\n',
+        '            python_import_files = (\n'
+        '                {_resolve_cached(target_file)} if target_file is not None\n'
+        '                else {Path(p) for p in python_module_alias_files.get(_make_id(module_name), ())}\n'
+        '            )\n'
+        '            if target_file is not None:  # MyBrain: follow re-exports\n'
+        '                python_import_files |= _mybrain_python_reexport_files(\n'
+        '                    _resolve_cached(target_file), callee, root)\n',
+    ),
+    (
+        "graphify/extract.py",
+        '\ndef _python_import_bindings(node, source: bytes) -> list[tuple[str, str]]:\n',
+        '\n@functools.lru_cache(maxsize=4096)\n'
+        'def _mybrain_python_reexports(path: Path) -> "tuple[tuple[str, str, str, int], ...]":\n'
+        '    """MyBrain: top-level `from X import a [as b]` lines of one file: (local, original, module, level)."""\n'
+        '    import ast\n'
+        '    try:\n'
+        '        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))\n'
+        '    except (OSError, SyntaxError, ValueError):\n'
+        '        return ()\n'
+        '    out = []\n'
+        '    for node in tree.body:\n'
+        '        if isinstance(node, ast.ImportFrom):\n'
+        '            for alias in node.names:\n'
+        '                if alias.name != "*":\n'
+        '                    out.append((alias.asname or alias.name, alias.name, node.module or "", node.level))\n'
+        '    return tuple(out)\n'
+        '\n\n'
+        'def _mybrain_python_reexport_files(path: Path, name: str, root: Path, depth: int = 5) -> "set[Path]":\n'
+        '    """MyBrain: files a same-named re-export of `name` in `path` leads to."""\n'
+        '    found: set[Path] = set()\n'
+        '    seen = {path}\n'
+        '    frontier = [path]\n'
+        '    for _ in range(depth):\n'
+        '        nxt = []\n'
+        '        for current in frontier:\n'
+        '            for local, original, module, level in _mybrain_python_reexports(current):\n'
+        '                if local != name or original != name:\n'
+        '                    continue\n'
+        '                try:\n'
+        '                    target = _resolve_python_module_path(module, current, root, level)\n'
+        '                except Exception:\n'
+        '                    target = None\n'
+        '                if target is None:\n'
+        '                    continue\n'
+        '                target = _resolve_cached(target)\n'
+        '                if target not in seen:\n'
+        '                    seen.add(target)\n'
+        '                    found.add(target)\n'
+        '                    nxt.append(target)\n'
+        '        if not nxt:\n'
+        '            break\n'
+        '        frontier = nxt\n'
+        '    return found\n'
+        '\n\n'
+        'def _python_import_bindings(node, source: bytes) -> list[tuple[str, str]]:\n',
+    ),
     # 9. Brain words in the report (GRAPH_REPORT.md = the "Brain Scan").
     ("graphify/report.py", 'f"# Graph Report - {', 'f"# Brain Scan - {'),
     ("graphify/report.py", '"## Community Hubs (Navigation)"', '"## Lobes (Navigation)"'),

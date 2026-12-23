@@ -917,6 +917,51 @@ def _resolve_name(node, source: bytes, config: LanguageConfig) -> str | None:
 
 # ── Import handlers ───────────────────────────────────────────────────────────
 
+@functools.lru_cache(maxsize=4096)
+def _mybrain_python_reexports(path: Path) -> "tuple[tuple[str, str, str, int], ...]":
+    """MyBrain: top-level `from X import a [as b]` lines of one file: (local, original, module, level)."""
+    import ast
+    try:
+        tree = ast.parse(path.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, SyntaxError, ValueError):
+        return ()
+    out = []
+    for node in tree.body:
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name != "*":
+                    out.append((alias.asname or alias.name, alias.name, node.module or "", node.level))
+    return tuple(out)
+
+
+def _mybrain_python_reexport_files(path: Path, name: str, root: Path, depth: int = 5) -> "set[Path]":
+    """MyBrain: files a same-named re-export of `name` in `path` leads to."""
+    found: set[Path] = set()
+    seen = {path}
+    frontier = [path]
+    for _ in range(depth):
+        nxt = []
+        for current in frontier:
+            for local, original, module, level in _mybrain_python_reexports(current):
+                if local != name or original != name:
+                    continue
+                try:
+                    target = _resolve_python_module_path(module, current, root, level)
+                except Exception:
+                    target = None
+                if target is None:
+                    continue
+                target = _resolve_cached(target)
+                if target not in seen:
+                    seen.add(target)
+                    found.add(target)
+                    nxt.append(target)
+        if not nxt:
+            break
+        frontier = nxt
+    return found
+
+
 def _python_import_bindings(node, source: bytes) -> list[tuple[str, str]]:
     """Return (imported name, local binding) pairs from a Python import node."""
     bindings: list[tuple[str, str]] = []
@@ -15535,6 +15580,9 @@ def extract(
                 {_resolve_cached(target_file)} if target_file is not None
                 else {Path(p) for p in python_module_alias_files.get(_make_id(module_name), ())}
             )
+            if target_file is not None:  # MyBrain: follow re-exports
+                python_import_files |= _mybrain_python_reexport_files(
+                    _resolve_cached(target_file), callee, root)
         if callee in _LANGUAGE_BUILTIN_GLOBALS:
             continue
         # Skip member-call callees: obj.log() → "log" has no import evidence
