@@ -485,11 +485,17 @@ async function refreshAll(env) {
   const { maps = [] } = await idx.json();
   // MAP_ONLY (optional, wrangler.jsonc vars): "owner/a, owner/b" = refresh only these
   const only = String(env.MAP_ONLY || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  // REMAP_BEFORE (optional, an ISO time): redo every map published before it,
+  // once, after an engine update. Ignores MAP_ONLY and "code unchanged", and
+  // stops after 24 hours so a repo that keeps failing doesn't retry forever.
+  const before = Date.parse(env.REMAP_BEFORE || '');
+  const remapping = Number.isFinite(before) && Date.now() < before + 24 * 3600e3;
   for (const m of maps) {
     if (!m.source) continue;
-    if (only.length && !only.includes(m.source.toLowerCase())) continue;
+    const stale = remapping && !(Date.parse(m.published || '') >= before);
+    if (!stale && only.length && !only.includes(m.source.toLowerCase())) continue;
     const head = await headCommit(env, m.source);
-    if (head.error || head.sha === m.commit) continue;
+    if (head.error || (!stale && head.sha === m.commit)) continue;
     const res = await startMapping(env, m.source);
     console.log(`refresh ${m.source}: ${res.ok ? 'started' : 'failed ' + res.status}`);
   }

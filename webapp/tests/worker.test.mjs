@@ -136,6 +136,19 @@ assert.deepEqual(refreshed, ['Vicevinnybeats/Cardly']);
   await Promise.all(p2);
   assert.equal(calls.filter(c => c.url.endsWith('/dispatches')).length, 0);
 }
+// REMAP_BEFORE: after an engine update every older map is redone once, even
+// paused ones with unchanged code; after 24 hours it stops
+{
+  const run = async (extra) => {
+    calls.length = 0; const p3 = [];
+    await worker.scheduled({}, { ...env, MAP_ONLY: 'vicevinnybeats/mybrain', ...extra }, { waitUntil: p => p3.push(p) });
+    await Promise.all(p3);
+    return calls.filter(c => c.url.endsWith('/dispatches')).map(c => JSON.parse(c.init.body).inputs.repo).sort();
+  };
+  assert.deepEqual(await run({ REMAP_BEFORE: new Date().toISOString() }), ['Vicevinnybeats/Cardly', 'Vicevinnybeats/GNARL']);
+  assert.deepEqual(await run({ REMAP_BEFORE: new Date(Date.now() - 25 * 3600e3).toISOString() }), []);
+  assert.deepEqual(await run({ REMAP_BEFORE: '2000-01-01T00:00:00Z' }), []);
+}
 // usage meter: MyBrain's own count without a Cloudflare token
 {
   const u = await (await req('/api/usage')).json();
