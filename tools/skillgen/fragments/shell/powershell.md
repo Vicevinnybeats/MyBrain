@@ -3,7 +3,7 @@
 New-Item -ItemType Directory -Force -Path mybrain-out | Out-Null
 $MYBRAIN_PYTHON = $null
 
-function Find-MyBrainPython {
+function Find-MyBrainPython([switch]$ForInstall) {
     # 1. uv tool install — 'uv tool dir' is authoritative, respects UV_TOOL_DIR automatically
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         $uvDir = (uv tool dir 2>$null).Trim()
@@ -26,12 +26,27 @@ function Find-MyBrainPython {
             }
         }
     }
-    # 3. Active venv / conda / pip-into-current-env
+    # 3. Active environment, Python Install Manager shim, and registered runtimes
     $pyCmd = Get-Command python -ErrorAction SilentlyContinue
-    if ($pyCmd) {
-        & $pyCmd.Source -c "import mybrain" 2>$null
-        if ($LASTEXITCODE -eq 0) {
-            return (& $pyCmd.Source -c "import sys; print(sys.executable)").Trim()
+    $candidates = @(
+        if ($pyCmd) { $pyCmd.Source }
+        if ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA "Python\bin\python.exe" }
+        if (Get-Command py -ErrorAction SilentlyContinue) {
+            foreach ($line in (py -0p 2>$null)) {
+                if ($line -match '^\s*-\S+\s+(?:\*\s*)?(.+?)\s*$') {
+                    $Matches[1].Trim('"')
+                }
+            }
+        }
+    )
+    $probe = "import mybrain, sys; print(sys.executable)"
+    if ($ForInstall) {
+        $probe = "import sys; sys.exit(1) if not (3,11,5) <= sys.version_info[:3] < (3,15) else print(sys.executable)"
+    }
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $exe = & $candidate -c $probe 2>$null
+            if ($LASTEXITCODE -eq 0 -and $exe) { return $exe.Trim() }
         }
     }
     return $null
@@ -45,9 +60,12 @@ if (-not $MYBRAIN_PYTHON) {
     if (Get-Command uv -ErrorAction SilentlyContinue) {
         uv tool install --upgrade mybrain -q 2>&1 | Select-Object -Last 3
     } else {
-        pip install mybrain -q 2>&1 | Select-Object -Last 3
+        $installPython = Find-MyBrainPython -ForInstall
+        if (-not $installPython) { throw "MyBrain needs Python 3.11.5 through 3.14." }
+        & $installPython -m pip install mybrain -q 2>&1 | Select-Object -Last 3
     }
     $MYBRAIN_PYTHON = Find-MyBrainPython
+    if (-not $MYBRAIN_PYTHON) { throw "Could not find an interpreter with mybrain installed." }
 }
 
 # Save interpreter path — all subsequent steps read this.

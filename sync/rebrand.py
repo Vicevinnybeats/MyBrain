@@ -28,15 +28,16 @@ REPO = Path(__file__).resolve().parent.parent
 SYNC = REPO / "sync"
 
 # Upstream paths we take (relative to the Graphify checkout).
-TAKE = ["graphify", "tests", "tools", "pyproject.toml", "ARCHITECTURE.md"]
+TAKE = ["graphify", "tests", "tools", "scripts", "pyproject.toml", "ARCHITECTURE.md"]
 # Upstream files we drop (they only test things MyBrain removed).
 DROP = [
     "tests/test_cloud_cta.py",  # tests the hosted-platform nudge MyBrain removed
+    "tests/test_plugin_manifests.py",  # Graphify's own Claude plugin listing; MyBrain doesn't ship one
 ]
 # Files that are copied byte-for-byte (license texts).
 VERBATIM = ["LICENSE", "LICENSE-MIT"]
 # Folders inside the repo that this script owns and rebuilds from scratch.
-OWNED = ["mybrain", "tests", "tools"]
+OWNED = ["mybrain", "tests", "tools", "scripts"]
 
 TEXT_SUFFIXES = None  # every file is tried as UTF-8 text; binaries are copied as-is
 
@@ -60,23 +61,19 @@ PATCHES: list[tuple[str, str, str]] = [
     # 1. No "Graphify Cloud" nudge after a build.
     (
         "graphify/cli.py",
-        '    print()\n'
-        '    print("  Graphify Cloud: faster indexing, fewer tokens, cross-repo search,")\n'
-        '    print("  and PR review, with your whole SDLC mapped and always current.")\n'
-        '    print("  Connect a repo at https://app.graphify.com")\n',
+        r'__REGEX__(?s)(def _print_cloud_cta\([^)]*\) -> None:\n).*?(?=\n\n\n)',
+        'def _print_cloud_cta(out_dir: "Path", node_count: int = 0) -> None:\n'
         '    return  # MyBrain: no hosted-platform nudge\n',
     ),
     # 2. No "try the hosted platform" lines after install / in help.
     (
         "graphify/install.py",
-        '    print("Prefer a hosted version? Try the graphify platform free for 14 days:")\n'
-        '    print("https://app.graphify.com")\n',
+        r'__REGEX__    print\("Prefer a hosted version\?[^\n]*\n    print\("https://app\.graphify\.com[^\n]*\n',
         '',
     ),
     (
         "graphify/__main__.py",
-        '        print("Prefer a hosted version? Try the graphify platform free for 14 days:")\n'
-        '        print("https://app.graphify.com")\n',
+        r'__REGEX__        print\("Prefer a hosted version\?[^\n]*\n        print\("https://app\.graphify\.com[^\n]*\n',
         '',
     ),
     # 3. graph.html: bundle vis-network inline instead of loading it from unpkg.
@@ -134,6 +131,17 @@ PATCHES: list[tuple[str, str, str]] = [
         "__REGEX__" + r'\s*\(see https://docs\.graphify\.com[^)]*\)',
         '',
     ),
+    # 6b. No "Graphify Cloud (hosted)" section in the AI skill files.
+    (
+        "**/*.md",
+        "__REGEX__" + r'(?s)## Graphify Cloud \(hosted\)\n.*?\n---\n\n',
+        '',
+    ),
+    (
+        "tools/skillgen/gen.py",
+        '        or stripped.startswith("Graphify Cloud has a free plan, no card required: https://app.graphify.com/signup")\n',
+        '',
+    ),
     # 7. Package metadata.
     (
         "pyproject.toml",
@@ -162,7 +170,7 @@ PATCHES: list[tuple[str, str, str]] = [
         "graphify/llm.py",
         '    for backend in ("gemini", "kimi", "claude", "openai", "deepseek"):\n'
         '        if _get_backend_api_key(backend):\n'
-        '            return backend\n',
+        '            env = _first_set_env(',
         '    # MyBrain: free by default - auto-detect only a local Ollama. Paid\n'
         '    # backends are used only when picked explicitly with --backend, or when\n'
         '    # GRAPHIFY_ALLOW_PAID_AUTODETECT=1 restores upstream auto-detection.\n'
@@ -170,11 +178,11 @@ PATCHES: list[tuple[str, str, str]] = [
         '        ollama_url = _resolve_ollama_base_url("")\n'
         '        if ollama_url:\n'
         '            _validate_ollama_base_url(ollama_url)\n'
-        '            return "ollama"\n'
-        '        return None\n'
+        '            return "ollama", "auto-detected from Ollama configuration"\n'
+        '        return None, "MyBrain: no free backend found (pass --backend for a paid one)"\n'
         '    for backend in ("gemini", "kimi", "claude", "openai", "deepseek"):\n'
         '        if _get_backend_api_key(backend):\n'
-        '            return backend\n',
+        '            env = _first_set_env(',
     ),
     (
         "graphify/llm.py",
@@ -269,6 +277,18 @@ PATCHES: list[tuple[str, str, str]] = [
      "def test_claude_install_ships_lean_core_and_references(tmp_path):\n",
      "@__import__(\"pytest\").mark.skip(reason=\"MyBrain installs its own short skill for Claude Code\")\n"
      "def test_claude_install_ships_lean_core_and_references(tmp_path):\n"),
+    # 12b. Tests that read text MyBrain renames or replaces.
+    ("tests/test_clone_repo.py", '("Graphify-Labs", "graphify")', '("Vicevinnybeats", "MyBrain")'),
+    ("tests/test_report_single_pass_perf.py",
+     '"- 12 nodes · 4 edges · 4 communities (1 shown, 3 thin omitted)"',
+     '"- 12 neurons · 4 synapses · 4 lobes (1 shown, 3 thin omitted)"'),
+    ("tests/test_report_single_pass_perf.py", '"## Communities (4 total,', '"## Lobes (4 total,'),
+    ("tests/test_report_single_pass_perf.py", "'### Community ", "'### Lobe "),
+    ("tests/test_report_single_pass_perf.py", '"Nodes (3): ', '"Neurons (3): '),
+    ("tests/test_skill_when_to_build.py",
+     'SKILLS = sorted((Path(__file__).resolve().parent.parent / "graphify").glob("skill*.md"))\n',
+     'SKILLS = sorted(p for p in (Path(__file__).resolve().parent.parent / "graphify").glob("skill*.md")\n'
+     '                if p.name != "skill-graphify.md")  # MyBrain\'s own short skill\n'),
     # 13. mybrain-publish: send a map to the web app (sync/overrides/mybrain/publish.py).
     ("pyproject.toml", 'graphify-mcp = "graphify.serve:_main"\n',
      'graphify-mcp = "graphify.serve:_main"\ngraphify-publish = "graphify.publish:main"\n'),
@@ -280,11 +300,11 @@ PATCHES: list[tuple[str, str, str]] = [
     # 15. A global install also guards Grep/Read in every Claude Code session
     #     (silent unless the repo has a map), like a per-project hook install.
     ("graphify/install.py",
-     '    if platform == "opencode":\n        _install_opencode_plugin(project_dir if project else Path("."))\n',
+     '    if platform == "opencode":\n        _install_opencode_plugin(_opencode_dir(project=project, project_dir=project_dir))\n',
      '    if platform == "claude" and not project:\n'
      '        _install_claude_hook(Path.home(), project=False)\n'
      '        print("  ~/.claude/settings.json  ->  map-first hints before Grep/Read (any repo with a map)")\n\n'
-     '    if platform == "opencode":\n        _install_opencode_plugin(project_dir if project else Path("."))\n'),
+     '    if platform == "opencode":\n        _install_opencode_plugin(_opencode_dir(project=project, project_dir=project_dir))\n'),
     # 16. Live activity: what Claude reads and changes, sent to the app
     #     (sync/overrides/mybrain/activity.py), installed with the global hook.
     ("pyproject.toml", 'graphify-publish = "graphify.publish:main"\n',

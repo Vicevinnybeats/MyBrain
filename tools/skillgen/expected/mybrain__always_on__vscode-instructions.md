@@ -1,7 +1,7 @@
 ## mybrain
 
 For any question about this repo's architecture, structure, components, or how to add/modify/find
-code, your first action should be `mybrain query "<question>"` when `mybrain-out/graph.json`
+code, use the graph first. For a precise structural lookup, run a terse `file:line` command — `mybrain def NAME`, `mybrain callers NAME` / `mybrain callees NAME` (add `--depth 3` for callers of callers), `mybrain chain FROM TO`, `mybrain importers FILE`, `mybrain tests NAME`, or `mybrain outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. For a broad question about how a feature spans files, run `mybrain query "<question>"` when `mybrain-out/graph.json`
 exists. Use `mybrain path "<A>" "<B>"` for relationship questions and `mybrain explain "<concept>"`
 for focused-concept questions. These return a scoped subgraph, usually much smaller than the full
 report or raw grep output.

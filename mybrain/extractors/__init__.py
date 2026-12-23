@@ -22,6 +22,8 @@ from mybrain.extractors.erlang import extract_erlang
 from mybrain.extractors.fortran import extract_fortran
 from mybrain.extractors.go import extract_go
 from mybrain.extractors.json_config import extract_json
+from mybrain.extractors.liquid import extract_liquid
+from mybrain.extractors.shopify_theme_json import extract_shopify_theme_json
 from mybrain.extractors.julia import extract_julia
 from mybrain.extractors.markdown import extract_markdown
 from mybrain.extractors.objc import extract_objc
@@ -44,6 +46,8 @@ LANGUAGE_EXTRACTORS: dict[str, Callable[[Path], dict]] = {
     "bash": extract_bash,
     "blade": extract_blade,
     "cobol": extract_cobol,
+    "liquid": extract_liquid,
+    "shopify_theme_json": extract_shopify_theme_json,
     "commonlisp": extract_commonlisp,
     "dart": extract_dart,
     "delphi_form": extract_delphi_form,

@@ -14,6 +14,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from mybrain.extract import extract
 
 _SVC = "export class Svc {\n  doThing(): number { return 1; }\n}\n"
@@ -146,6 +148,104 @@ def test_source_qualified_static_call_is_extracted(tmp_path):
             and "staticSave" in lbl.get(e["target"], "")]
     assert hits, "source-qualified Repo.staticSave() must resolve"
     assert all(e["confidence"] == "EXTRACTED" for e in hits)
+
+
+def test_source_qualified_static_call_needs_no_type_annotation(tmp_path):
+    # No annotation or typed field anywhere in the corpus: `Repo.staticSave()`
+    # names its type in source and must not depend on an unrelated type table.
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": ('import { Repo } from "./fileb";\n'
+                     "export function run(): void { Repo.staticSave(); }\n"),
+    })
+    assert ("run()", ".staticSave()") in calls
+
+
+def test_source_qualified_static_call_resolves_in_plain_js(tmp_path):
+    calls, _ = _calls(tmp_path, {
+        "repo.js": "export class Repo {\n  static staticSave() {}\n}\n",
+        "app.js": ('import { Repo } from "./repo.js";\n'
+                   "export function run() { Repo.staticSave(); }\n"),
+    })
+    assert ("run()", ".staticSave()") in calls
+
+
+def test_source_qualified_static_call_of_an_unimported_class_emits_no_edge(tmp_path):
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": "export function run(): void { Repo.staticSave(); }\n",
+    })
+    assert not any(t and "staticSave" in t for _, t in calls)
+
+
+@pytest.mark.parametrize("run", [
+    "export function run(Repo) { Repo.staticSave(); }",
+    "export const run = (Repo) => { Repo.staticSave(); };",
+    "export function run() { const Repo = pick(); Repo.staticSave(); }",
+    "export function run(xs) { for (const Repo of xs) { Repo.staticSave(); } }",
+    "export function run(Repo) { xs.forEach(() => Repo.staticSave()); }",
+])
+@pytest.mark.parametrize("typed", ["", "export function other(r: Repo): void { r.save(); }\n"])
+def test_a_local_binding_hides_the_imported_class(tmp_path, run, typed):
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": 'import { Repo } from "./fileb";\n' + typed + run + "\n",
+    })
+    assert not any(t and "staticSave" in t for _, t in calls)
+
+
+@pytest.mark.parametrize("value", [
+    "var Repo = pick();",
+    "export var Repo = pick();",
+    "function Repo() {}",
+])
+def test_a_module_value_hides_the_imported_class(tmp_path, value):
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": ('import { Repo } from "./fileb";\n' + value + "\n"
+                     "export function run() { Repo.staticSave(); }\n"),
+    })
+    assert not any(t and "staticSave" in t for _, t in calls)
+
+
+@pytest.mark.parametrize("binding", [
+    'const Repo = require("./fileb").Repo;',
+    'const { Repo } = require("./fileb");',
+    'const lib = require("./fileb");\nconst { Repo } = lib;\nimport "./fileb";',
+    'import * as ns from "./fileb";\nconst Repo = ns.Repo;',
+])
+def test_a_module_variable_read_from_the_module_is_the_class(tmp_path, binding):
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": binding + "\nexport function run() { Repo.staticSave(); }\n",
+    })
+    assert ("run()", ".staticSave()") in calls
+
+
+@pytest.mark.parametrize("run", [
+    "export const run = function Repo() { Repo.staticSave(); };",
+    "export function run() { go(function Repo() { Repo.staticSave(); }); }",
+    "export function run() { go(function* Repo() { Repo.staticSave(); }); }",
+])
+def test_a_function_expression_name_hides_the_imported_class(tmp_path, run):
+    calls, _ = _calls(tmp_path, {
+        "fileb.ts": _LOCAL_REPO,
+        "filea.ts": 'import { Repo } from "./fileb";\n' + run + "\n",
+    })
+    assert not any(t and "staticSave" in t for _, t in calls)
+
+
+@pytest.mark.parametrize("source", [
+    # The class's own name, inside it and beside it.
+    "class Repo {\n  static staticSave() {}\n  static run() { Repo.staticSave(); }\n}\n",
+    "class Repo {\n  static staticSave() {}\n}\nexport function run() { Repo.staticSave(); }\n",
+    # A shadow in another function says nothing about this one.
+    ("class Repo {\n  static staticSave() {}\n}\nexport function other(Repo) { return Repo; }\n"
+     "export function run() { Repo.staticSave(); }\n"),
+])
+def test_the_class_itself_is_not_a_shadow(tmp_path, source):
+    calls, _ = _calls(tmp_path, {"a.ts": source})
+    assert any("run" in s and t == ".staticSave()" for s, t in calls)
 
 
 def test_same_file_type_still_resolves(tmp_path):
@@ -310,7 +410,11 @@ def test_a_pure_esm_corpus_still_activates_the_resolver(tmp_path):
 
 
 def _parked(r) -> list[dict]:
-    return [entry for n in r["nodes"]
+    # `file` (the parked call-site path, #3152 issue 3) is dropped: its exact
+    # value depends on the root these cases extract without, and they assert the
+    # receiver/callee/lang/line shape, not the location.
+    return [{k: v for k, v in entry.items() if k != "file"}
+            for n in r["nodes"]
             if isinstance(n.get("metadata"), dict)
             for entry in n["metadata"].get("unresolved_calls", [])]
 
@@ -513,3 +617,178 @@ def test_inherited_field_of_a_package_type_emits_no_edge(tmp_path):
                      "export class Child extends Base {\n  run(): number { return this.repo.save(); }\n}\n"),
     })
     assert not any(s == ".run()" and "save" in str(t) for s, t in calls), calls
+
+
+# ── Assignments made after construction (#4473) ───────────────────────────────
+
+def test_instance_method_assignment_types_this_field_calls(tmp_path):
+    calls, r = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA } from "./repos";\n'
+                   "export class Service {\n"
+                   "  init() { this.repo = new RepoA(); }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    assert ("Service", "RepoA") in _class_pairs(r), _class_pairs(r)
+    assert _caller_hits(calls, "run", "save")
+
+
+def test_static_method_assignment_types_static_this_field_calls(tmp_path):
+    calls, r = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA } from "./repos";\n'
+                   "export class Service {\n"
+                   "  static init() { this.repo = new RepoA(); }\n"
+                   "  static run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    nodes = {n["id"]: n for n in r["nodes"]}
+    owner = {e["target"]: nodes[e["source"]]["label"] for e in r["edges"] if e["relation"] == "method"}
+    pairs = {(nodes[e["source"]]["label"], owner.get(e["target"])) for e in r["edges"] if e["relation"] == "calls"}
+    assert (".run()", "RepoA") in pairs, pairs
+    assert not any(s == ".run()" and t != "RepoA" for s, t in pairs), pairs
+
+
+def test_conflicting_method_assignments_do_not_infer_a_field_type(tmp_path):
+    calls, r = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA, RepoB } from "./repos";\n'
+                   "export class Service {\n"
+                   "  initA() { this.repo = new RepoA(); }\n"
+                   "  initB() { this.repo = new RepoB(); }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    assert not any(s == ".run()" and "save" in str(t) for s, t in calls), calls
+    assert not any(owner == "Service" and target in ("RepoA", "RepoB")
+                   for owner, target in _class_pairs(r)), _class_pairs(r)
+
+
+def test_nested_plain_function_assignment_does_not_type_this_field(tmp_path):
+    calls, _ = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA } from "./repos";\n'
+                   "export class Service {\n"
+                   "  init() { function nested() { this.repo = new RepoA(); } }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    assert not any(s == ".run()" and "save" in str(t) for s, t in calls), calls
+
+
+def test_declared_and_constructor_field_types_precede_method_assignments(tmp_path):
+    _, r = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA, RepoB } from "./repos";\n'
+                   "export class Declared {\n"
+                   "  repo: RepoA;\n"
+                   "  init() { this.repo = new RepoB(); }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"
+                   "export class Constructed {\n"
+                   "  constructor() { this.repo = new RepoA(); }\n"
+                   "  init() { this.repo = new RepoB(); }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    pairs = _class_pairs(r)
+    assert ("Declared", "RepoA") in pairs and ("Declared", "RepoB") not in pairs, pairs
+    assert ("Constructed", "RepoA") in pairs and ("Constructed", "RepoB") not in pairs, pairs
+
+
+def test_method_assignment_from_typed_parameter_types_this_field(tmp_path):
+    _, r = _calls(tmp_path, {
+        "repos.ts": _REPOS,
+        "svc.ts": ('import { RepoA } from "./repos";\n'
+                   "export class Service {\n"
+                   "  init(repo: RepoA) { this.repo = repo; }\n"
+                   "  run(): number { return this.repo.save(); }\n"
+                   "}\n"),
+    })
+    assert ("Service", "RepoA") in _class_pairs(r), _class_pairs(r)
+
+
+# ── Static factory receivers (#2023) ──────────────────────────────────────────
+# `const x = Factory.make()` names no local type by itself; these bind through
+# the factory method's return value instead, mirroring the Swift factory-
+# receiver pass (#2561).
+
+def test_static_factory_with_return_annotation_resolves_cross_file(tmp_path):
+    calls, _ = _calls(tmp_path, {
+        "svc.ts": ("export class Svc {\n"
+                   "  static create(): Svc { return new Svc(); }\n"
+                   "  doThing(): number { return 1; }\n"
+                   "}\n"),
+        "use.ts": ('import { Svc } from "./svc";\nconst s = Svc.create();\n'
+                   "export function usesFactory(): number { return s.doThing(); }\n"),
+    })
+    assert any("usesFactory" in s and "doThing" in t for s, t in calls)
+
+
+def test_static_factory_inferred_from_body_resolves_cross_file(tmp_path):
+    # Plain JS, no type annotations anywhere: the body's lone `new VectorStore()`
+    # under a singleton-getter idiom (`a || (a = new X())`) is the only evidence.
+    calls, _ = _calls(tmp_path, {
+        "vectorstore.js": (
+            "class VectorStore {\n"
+            "  static getSharedInstance(dir) {\n"
+            "    return this._instance || (this._instance = new VectorStore(dir));\n"
+            "  }\n"
+            "  searchHybrid(query, limit) { return [query, limit]; }\n"
+            "}\n"
+            "module.exports = { VectorStore };\n"
+        ),
+        "agentTools.js": (
+            "const { VectorStore } = require('./vectorstore');\n"
+            "async function doSearch() {\n"
+            "  const store = VectorStore.getSharedInstance('/data');\n"
+            "  return store.searchHybrid('q', 5);\n"
+            "}\n"
+            "module.exports = { doSearch };\n"
+        ),
+    })
+    assert any("doSearch" in s and "searchHybrid" in t for s, t in calls)
+
+
+def test_static_factory_with_ambiguous_return_emits_no_edge(tmp_path):
+    # A factory that can hand back two different concrete types names neither.
+    calls, _ = _calls(tmp_path, {
+        "svc.ts": ("export class Svc {\n"
+                   "  static make(flag: boolean) { return flag ? new Svc() : new Other(); }\n"
+                   "  doThing(): number { return 1; }\n"
+                   "}\n"
+                   "export class Other {}\n"),
+        "use.ts": ('import { Svc } from "./svc";\nconst s = Svc.make(true);\n'
+                   "export function usesAmbiguous(): number { return s.doThing(); }\n"),
+    })
+    assert not any("usesAmbiguous" in s and "doThing" in t for s, t in calls)
+
+
+def test_static_factory_confidence_is_inferred(tmp_path):
+    calls, r = _calls(tmp_path, {
+        "svc.ts": ("export class Svc {\n"
+                   "  static create(): Svc { return new Svc(); }\n"
+                   "  doThing(): number { return 1; }\n"
+                   "}\n"),
+        "use.ts": ('import { Svc } from "./svc";\nconst s = Svc.create();\n'
+                   "export function usesFactory(): number { return s.doThing(); }\n"),
+    })
+    lbl = {n["id"]: n["label"] for n in r["nodes"]}
+    hits = [e for e in r["edges"]
+            if e["relation"] == "calls"
+            and "usesFactory" in lbl.get(e["source"], "")
+            and "doThing" in lbl.get(e["target"], "")]
+    assert hits and all(e["confidence"] == "INFERRED" for e in hits)
+
+
+def test_static_factory_receiver_lowercase_object_is_not_a_factory(tmp_path):
+    # `obj.method()` where `obj` is a lowercase identifier is an instance, not a
+    # type reference — must not be mistaken for `Factory.make()`.
+    calls, _ = _calls(tmp_path, {
+        "svc.ts": "export class Svc {\n  doThing(): number { return 1; }\n}\n",
+        "use.ts": ('import { Svc } from "./svc";\nconst factory = { make(): Svc { return new Svc(); } };\n'
+                   "const s = factory.make();\n"
+                   "export function usesLowercase(): number { return s.doThing(); }\n"),
+    })
+    assert not any("usesLowercase" in s and "doThing" in t for s, t in calls)

@@ -10,7 +10,7 @@ survive the next update.
 ```bash
 git clone --depth 1 https://github.com/Graphify-Labs/graphify /tmp/graphify
 python3 sync/rebrand.py /tmp/graphify       # copy, rename, patch, check
-uv pip install -e ".[sql,pascal,terraform,ocaml,commonlisp,robot,vbnet,r,solidity]" pytest hypothesis
+uv pip install -e ".[sql,pascal,terraform,ocaml,commonlisp,robot,vbnet,r,solidity]" pytest hypothesis build setuptools wheel
 python -m pytest tests -q                   # run the tests
 ```
 
@@ -32,10 +32,13 @@ python -m pytest tests -q                   # run the tests
 
 ## Known test results
 
-Last sync: Graphify commit `10130e79` (2026-10-14), version 0.9.91.
-About 7,780 tests pass. These also fail on the original Graphify in a cloud
+Last sync: Graphify commit `2229fd5` (2026-12-20), version 0.9.132.
+About 13,970 tests pass. These also fail on the original Graphify in a cloud
 sandbox, so they are not MyBrain problems:
 
 - `test_security.py` (7): need internet DNS.
-- `test_skillgen.py` (11) and `test_languages.py::test_markdown_nested_frontmatter_survives` (1):
-  already failing in Graphify itself.
+- `test_skillgen.py` (11): already failing in Graphify itself.
+- `test_csharp_verbatim_interpolation.py` (3): only with tree-sitter-c-sharp 0.24;
+  they pass with 0.23.5, the version Graphify pins.
+- `test_install_references.py::test_built_wheel_ships_the_full_skill_payload`:
+  needs `build`, `setuptools` and `wheel` installed.
