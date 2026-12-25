@@ -344,3 +344,7 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - GitHub default branch and Vercel Branch Tracking are now `main`. Pushes to the claude branch are previews.
 - Vercel refused "main" as production branch while the Neon integration had Preview env vars pinned to git branch `main`. Fix: edit those vars to no git branch (all previews); values untouched.
 - The daily Gemini voice job now pushes to `main`: fetch and merge main before pushing.
+
+## 25 Dec 2026: Gemini voice batches cut by listening
+- The pause cutter threw most batches away (60 clips from 8 requests) and, when it did cut, was sometimes wrong: a run of clips shifted by one line, a clip holding the prompt's notes read aloud.
+- Lesson: don't trust a cut made by length or pauses alone. Check what each clip says (Whisper, free, on the CPU in the GitHub job) and keep only the ones that match; leave the rest for another batch.
