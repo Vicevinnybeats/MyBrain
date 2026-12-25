@@ -348,3 +348,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 ## 25 Dec 2026: Gemini voice batches cut by listening
 - The pause cutter threw most batches away (60 clips from 8 requests) and, when it did cut, was sometimes wrong: a run of clips shifted by one line, a clip holding the prompt's notes read aloud.
 - Lesson: don't trust a cut made by length or pauses alone. Check what each clip says (Whisper, free, on the CPU in the GitHub job) and keep only the ones that match; leave the rest for another batch.
+
+## 25 Dec 2026: radio voices sounded robotic
+- Cause: the recorded pack stitches each call from 2-5 separately spoken clips, so the tone breaks at every join.
+- Fix: when the in-browser natural voices are not ready, the device's own good speech voice speaks the whole sentence (Edge neural, Apple enhanced, Android/Chrome Google voices). Robotic ones (eSpeak, old Windows voices, Apple novelty voices) are skipped and the pack stays the fallback.
+- Lesson: a plain "English United Kingdom" voice name means Google on Android but eSpeak on a Linux desktop; judge it by platform, not by name.
