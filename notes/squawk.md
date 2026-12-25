@@ -332,3 +332,10 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Holding a vehicle off the runway: a stop for one can make the one behind it stop on the runway. Let the whole queue ahead move up, not just the first.
 - Fast speech: recognizers glue words ("ryanair82l", "82lima") and drop "heading"/"speed". Test the parser with fast phrasings, not only clean ones.
 - New spoken names need a respelling for the voice model; check new phrase words against its lexicon before recording.
+
+## 25 Dec 2026: sound effects, small things, pushback calls in the browser
+- Built: procedural Web Audio sound effects (radio key and squelch, engines, room sound; menu toggles), hold at the final fix, resume own navigation (RON), the 2/3-minute departure wake gap behind heavies and A380s, an own hold (MA<rwy>) for missed approaches with no published fixes.
+- Lesson: a Playwright click on a panel button can land in a gap when the panel re-renders and shifts during the click; the button "did nothing" but the code was fine. Use element.click() through evaluate, or check what elementFromPoint hits.
+- Lesson: push-to-talk is off by default (squawk.ptt); a browser voice test must turn it on first, and say the company name ("Air Baltic 887"), not the ICAO code.
+- Lesson: after a typed command the command line keeps focus, so a test's next "/" lands in the text; the line now drops a leading "/".
+- Lesson: a new refusal text needs words that have voice clips (the vocab test catches it); "no route" instead of "no filed route here".
