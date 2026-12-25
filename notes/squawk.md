@@ -339,3 +339,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Lesson: push-to-talk is off by default (squawk.ptt); a browser voice test must turn it on first, and say the company name ("Air Baltic 887"), not the ICAO code.
 - Lesson: after a typed command the command line keeps focus, so a test's next "/" lands in the text; the line now drops a leading "/".
 - Lesson: a new refusal text needs words that have voice clips (the vocab test catches it); "no route" instead of "no filed route here".
+
+## 25 Dec 2026: production moved to main
+- GitHub default branch and Vercel Branch Tracking are now `main`. Pushes to the claude branch are previews.
+- Vercel refused "main" as production branch while the Neon integration had Preview env vars pinned to git branch `main`. Fix: edit those vars to no git branch (all previews); values untouched.
+- The daily Gemini voice job now pushes to `main`: fetch and merge main before pushing.
