@@ -353,3 +353,8 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Cause: the recorded pack stitches each call from 2-5 separately spoken clips, so the tone breaks at every join.
 - Fix: when the in-browser natural voices are not ready, the device's own good speech voice speaks the whole sentence (Edge neural, Apple enhanced, Android/Chrome Google voices). Robotic ones (eSpeak, old Windows voices, Apple novelty voices) are skipped and the pack stays the fallback.
 - Lesson: a plain "English United Kingdom" voice name means Google on Android but eSpeak on a Linux desktop; judge it by platform, not by name.
+
+## 27 Dec 2026: Live remembered by surprise; phone grass picture
+- Owner's EBBR Ground screenshot (aircraft appearing on the move, pushback facing the wrong way) was a Live game: real ADS-B targets. The start flow had remembered Live. Now Live is never remembered, and the LIVE tag shows on phones.
+- Phone lag: the Night ops map's grass and shoulders were hundreds of wide strokes filled every frame. In the lighter mode they are now one picture painted once. Simulated phone: about 8 to 13-18 frames a second.
+- Lesson: a deck.gl BitmapLayer has an empty `data` by default, so a "skip layers with empty data" filter silently drops it. Check the screenshot, not only the frame rate: the first "2x faster" run was faster because the grass wasn't drawn at all.
