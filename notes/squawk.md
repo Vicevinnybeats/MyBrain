@@ -358,3 +358,14 @@ The owner wants Squawk on Steam (desktop) and on phones (PWA or store app), prep
 - Owner's EBBR Ground screenshot (aircraft appearing on the move, pushback facing the wrong way) was a Live game: real ADS-B targets. The start flow had remembered Live. Now Live is never remembered, and the LIVE tag shows on phones.
 - Phone lag: the Night ops map's grass and shoulders were hundreds of wide strokes filled every frame. In the lighter mode they are now one picture painted once. Simulated phone: about 8 to 13-18 frames a second.
 - Lesson: a deck.gl BitmapLayer has an empty `data` by default, so a "skip layers with empty data" filter silently drops it. Check the screenshot, not only the frame rate: the first "2x faster" run was faster because the grass wasn't drawn at all.
+
+## 28 Dec 2026: beginners, voice, AI crews
+- Lesson: play the game as someone who knows nothing. Closing one help page left a silent screen with no idea what to do. Now one card names the one plane that needs you, in plain words, with one button. A bot that only taps that button proves the advice is right (60 games, nothing refused).
+- Lesson: a feature that is only in a menu is a feature nobody finds (the microphone button). Show it, and ask for permission on the first press.
+- Lesson: a suggestion must stay on screen while the player says it. Pressing the button wiped the text, and also the pending question, so "yes" by voice never worked. The unit tests passed because they handed the question in directly: test the whole button press in a browser.
+- Lesson: don't quietly fix an incomplete instruction on the ground. "Taxi to the runway" with no route was carried out; a real crew asks for the route. Now the crew asks, says the full call aloud, and accepts it, "yes", or a second try. In the air it still acts at once, because waiting there is unsafe.
+- Lesson: speech that suggests something must stop when the player starts to talk; the game's own radio calls only pause.
+- Lesson: an AI model name that works in the docs may not be on the account (404). Keep a fallback list, log only the status and the short error code, never the key.
+- Lesson: when a wrong value is corrected (runway 255 at Brussels), say so and show the right phrase. Never swap it silently.
+- Lesson: slang is not an instruction to climb or descend: "slow down" also contained "down" and offered a descent.
+
