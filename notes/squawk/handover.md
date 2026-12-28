@@ -6,7 +6,7 @@ Written 28 Dec 2026. **Claude: read this first, then start. Don't re-read the ol
 
 - Multiplayer air traffic control radar game. Live: https://squawk-kohl.vercel.app
 - Code: GitHub `Vicevinnybeats/Squawk` (private). Next.js, Neon Postgres, Vercel, deck.gl.
-- Everything about how the code works is in `CLAUDE.md` in that repo. It is very long (about 330 KB): **search it (grep) for the topic you need, don't read it whole.**
+- The short project guide is `CLAUDE.md` in that repo (loaded by itself). All details are in `docs/notes.md` there: about 330 KB, so **search it (grep) for the topic you need, never read it whole.**
 - Past mistakes: `notes/squawk.md` in this repo (MyBrain), the "Lessons" parts.
 
 ## How to publish
@@ -48,8 +48,7 @@ What the owner asked for: pilots that answer like real people, say when a call w
 
 1. Finish the AI pilots: merge with `main`, run the tests, push live, then try about ten real sentences on the live site and read the answers.
 2. Run the full test suite on the final version.
-3. **Make `CLAUDE.md` in the Squawk repo short** (about one page) and move the long history to a `docs/` file. It is loaded into every new chat, so this is the biggest token saving there is.
-4. Small known leftovers: an AI answer that comes late is still shown after you moved on; "speed up" to a plane already at 250 knots asks "which aircraft?".
+3. Small known leftovers: an AI answer that comes late is still shown after you moved on; "speed up" to a plane already at 250 knots asks "which aircraft?".
 
 Waiting on the owner: Schiphol charts (on hold), testing on a real phone, Steam account and store page, starting the Windows and Mac apps once.
 
