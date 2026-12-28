@@ -62,4 +62,4 @@ Waiting on the owner: Schiphol charts (on hold), testing on a real phone, Steam 
 
 ## Status of the AI pilots
 
-Not finished and not on GitHub yet at the time of writing.
+**Not finished, not live.** A copy of the unfinished work is in the Squawk repo: `docs/wip/ai-pilots.patch`. It was made on commit e4c19e7; put it on the newest `main` with `git apply -3 docs/wip/ai-pilots.patch`. It does not pass the type check yet (`tests/smartIntent.test.ts` still uses the old names) and has not been tested. Finish it, delete the patch file, then push. If the patch file is gone, the work was finished: see the latest commits.
