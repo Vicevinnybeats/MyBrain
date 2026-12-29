@@ -1,6 +1,6 @@
 # Squawk: handover for a new chat
 
-Written 28 Dec 2026. **Claude: read this first, then start. Don't re-read the old chat, and don't read whole files you don't need.**
+Written 28 Dec 2026, updated 29 Dec 2026. **Claude: read this first, then start. Don't re-read the old chat, and don't read whole files you don't need.**
 
 ## The project in short
 
@@ -34,23 +34,35 @@ Written 28 Dec 2026. **Claude: read this first, then start. Don't re-read the ol
 - **Suggestions stay on screen** while you talk, and are **said out loud** in the crew's voice.
 - Intro, word list, phrasebook, and Dutch, French and German.
 
-Tested: the new tests, and a phone-size and desktop-size browser with a pretend microphone. **Not tested:** a real voice on a real phone with the newest version, and the full test suite since commit d9cda62 (only related tests after that).
+Tested: the new tests, and a phone-size and desktop-size browser with a pretend microphone. The owner tried the microphone with their own voice on 29 Dec: it seems to work.
 
 ## Smarter AI pilots: finished and live (commit 8d345bf)
 
 - When the game's own rules can't read a sentence, OpenAI answers as the crew, from that plane's real situation, the wind, the taxi route, the last radio calls and the real procedures (`lib/smartIntent.ts`, `lib/smartIntentServer.ts`, `lib/procedureFacts.ts`, `lib/smartReply.ts`). An answer with an invented plane, number or taxiway is dropped. An AI answer never sends an instruction with something the player did not say.
-- Tried on the live site with 11 sentences (Ground and Approach at Brussels): all answered in character, 1.6 to 4.2 seconds. Weak spots: a crew ready for pushback once said it was still boarding; "where are you parked" was answered without the stand number.
-- Sentences not understood are kept 30 days in the table `speech_misses` (no name, no game, no audio); the game says so in the menu and on the beginner card. List the most common ones with `scripts/speech-misses.sql` (never run yet) to teach the game more.
+- Tried on the live site with 11 sentences (Ground and Approach at Brussels): all answered in character, 1.6 to 4.2 seconds. Two weak spots (a false "still boarding", no stand number) were worked on on 29 Dec, see below.
+- Sentences not understood are kept 30 days in the table `speech_misses` (no name, no game, no audio); the game says so in the menu and on the beginner card. List the most common ones with `scripts/speech-misses.sql` to teach the game more.
 - `OPENAI_LLM_MODEL` in Vercel can choose the model; without it the code tries `gpt-6-luna`, then `gpt-5.4-nano`. Which of the two answers on this key was not checked.
+
+## Done 29 Dec 2026 (live on `main`; also on branch `claude/nice-turing-9vuoam`)
+
+- Full test suite on the live version (e7bc5753): all 2,655 tests pass. On the new version: all 2,662 pass (2 skipped, as before).
+- **Going around** (Tower): the card, the tip, the ground list and the phrasebook no longer ask for "cleared to land". The tip says "Going around: nothing to do, it comes back for another try"; the landing call returns once the plane is on final again. Seen in simulated Tower games at Brussels.
+- **AI pilots**: they are told their stand and that boarding is finished. A false "still boarding" is dropped, and "where are you parked" gets the stand when it is known. Tried on the live site with the real model: 6 questions to 2 planes at Brussels Ground, all right (stand named, boarding finished), 3.1 to 4.2 seconds.
+- **Late AI answers**: not shown after you moved on (new press, tapped option, typed or button instruction). A late instruction is not sent, and the game says so.
+- **"Speed up" at the speed limit**: that crew answers "we are at 250 knots already", no more "which aircraft?".
+- `speech_misses` read: 13 sentences, 11 of them our own test sentences. The two from a player: "Transavia Air France." and "Air France one two Lima, pushback approved, face." (mic let go too early). The second is read correctly when that plane is on the scope, so nothing to fix yet: too little real play to learn from.
+- **Phone graphics error** `deck.gl: assertion failed.` when a game opens: fixed (`frameDue` in `components/RadarMap.tsx` asked deck.gl for its camera before it had started). Checked in a phone-size browser at Approach and Ground, and desktop: no page errors, planes move, a long press still selects.
 
 ## Next steps, in this order
 
-1. Run the full test suite on the newest version and fix what fails.
-2. Improve the two weak spots above, then read `speech_misses` after some real play.
-3. Tower: a plane that is going around may still show "cleared to land" as its next call on the "Do this now" card. Not checked in the game yet.
-4. Small known leftovers: an AI answer that comes late is still shown after you moved on; "speed up" to a plane already at 250 knots asks "which aircraft?".
+1. Read `speech_misses` again after more real play (`scripts/speech-misses.sql`). The rows of 29 Dec with "where are you parked right now", "are you ready for pushback or still boarding" and "why are you not moving" are our own test.
 
-Waiting on the owner: Schiphol charts (on hold), testing on a real phone, Steam account and store page, starting the Windows and Mac apps once.
+Parked by the owner (29 Dec 2026): do not start these unless the owner asks.
+
+- "Link lost: Request failed (403)" was seen once, in an automated browser on the live site: Vercel's bot protection challenged it after several scripted games in a short time. Never try to get round it; test on a local copy. The firewall settings could not be read, so it is not certain that real players never get it.
+- Letting go of the microphone too early: "pushback approved, face" goes without the direction.
+- The Windows and Mac apps are built but were never started on a real computer.
+- Schiphol charts, Steam account and store page.
 
 ## Mistakes from this session, not to repeat
 
